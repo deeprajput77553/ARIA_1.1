@@ -958,36 +958,30 @@ export async function callOllamaStream(messages, model = MODELS.REACTIVE, onToke
 }
 
 // ── Convenience model wrappers ──────────────────────────────────────────────
-export const routerModel   = (msgs, json = true, signal = null) => callOllama(msgs, MODELS.ROUTER,   json, signal, { role: 'ROUTER', validateJson: json, maxTokens: json ? 512 : 1024, timeoutMs: NVIDIA_REQUEST_TIMEOUT_MS });
+export const routerModel   = (msgs, json = true, signal = null) => callOllama(msgs, MODELS.ROUTER,   json, signal, { role: 'ROUTER', validateJson: json, maxTokens: json ? 512 : 1024, timeoutMs: 10_000 });
 export const reactModel    = (msgs, signal = null)              => callOllamaStream(msgs, MODELS.REACTIVE, null, signal, { role: 'REACTIVE' });
 export const complexModel  = (msgs, json = true, signal = null) => callOllama(msgs, MODELS.COMPLEX,  json, signal, { role: 'COMPLEX' });
 export const verifyModel   = (msgs, signal = null)              => callOllama(msgs, MODELS.VERIFY,   false, signal, { role: 'VERIFY' });
 
 // ── NVIDIA NIM Text Generation (tries requested model first, then verified fast pool) ─
 export async function callNvidiaText(messages, nvidiaApiKey = null, signal = null, preferredModel = null) {
-    const key = nvidiaApiKey || getNvidiaApiKey();
+    const cloudCfg = getCloudProviderConfig();
+    const key = nvidiaApiKey || cloudCfg.apiKey || getNvidiaApiKey();
     if (!key) return null;
-    const catalogModels = (await refreshInstalledModels())
-        .filter(item => item.provider === 'nvidia' && item.catalogSource !== 'bundled' && item.supportsChat)
-        .map(item => item.name);
 
     const basePool = [
         process.env.NVIDIA_CHAT_MODEL,
-        'poolside/laguna-xs-2.1',
-        'nvidia/nemotron-3.5-lightning-30b-a3b',
-        'qwen/qwen4-35b-a3b',
-        'nvidia/nemotron-3-ultra-550b-a55b',
+        ...ROLE_FALLBACK_POOLS.COMPLEX,
     ].filter(Boolean);
 
     const rawModels = [...new Set([
         ...(preferredModel && !String(preferredModel).includes(':') ? [preferredModel] : []),
         ...basePool,
-        ...catalogModels,
     ])];
     const modelsToTry = limitCandidatesByProvider(
         modelScoreManager.rankCandidates(
             rawModels.map(m => ({ provider: 'nvidia', model: m })),
-            'REACTIVE',
+            'COMPLEX',
             'nvidia'
         ),
         { nvidia: MAX_NVIDIA_CANDIDATES }
@@ -997,12 +991,12 @@ export async function callNvidiaText(messages, nvidiaApiKey = null, signal = nul
         const modelName = modelsToTry[i];
         if (signal?.aborted) return null;
         const start = Date.now();
-        const res = await invokeNvidiaOnce(messages, key, modelName, { stream: false, signal });
+        const res = await invokeNvidiaOnce(messages, key, modelName, { stream: false, signal, baseUrl: cloudCfg.baseUrl });
         if (res.text) {
-            modelScoreManager.recordSuccess('nvidia', 'REACTIVE', modelName, Date.now() - start, i);
+            modelScoreManager.recordSuccess('nvidia', 'COMPLEX', modelName, Date.now() - start, i);
             return res.text;
         }
-        modelScoreManager.recordFailure('nvidia', 'REACTIVE', modelName, res.error, { aborted: res.aborted, networkDown: res.networkDown }, i);
+        modelScoreManager.recordFailure('nvidia', 'COMPLEX', modelName, res.error, { aborted: res.aborted, networkDown: res.networkDown }, i);
         if (res.error) Logger.warn(`NVIDIA NIM [${modelName}] failed: ${res.error}`);
         if (res.networkDown) break;
     }
@@ -1011,24 +1005,18 @@ export async function callNvidiaText(messages, nvidiaApiKey = null, signal = nul
 
 // ── NVIDIA NIM Real SSE Streaming ───────────────────────────────────────────
 export async function callNvidiaStream(messages, nvidiaApiKey = null, preferredModel = null, onToken = null, signal = null) {
-    const key = nvidiaApiKey || getNvidiaApiKey();
+    const cloudCfg = getCloudProviderConfig();
+    const key = nvidiaApiKey || cloudCfg.apiKey || getNvidiaApiKey();
     if (!key) return null;
-    const catalogModels = (await refreshInstalledModels())
-        .filter(item => item.provider === 'nvidia' && item.catalogSource !== 'bundled' && item.supportsChat)
-        .map(item => item.name);
 
     const basePool = [
         process.env.NVIDIA_CHAT_MODEL,
-        'nvidia/nemotron-3.5-lightning-30b-a3b',
-        'poolside/laguna-xs-2.1',
-        'qwen/qwen4-35b-a3b',
-        'nvidia/nemotron-3-ultra-550b-a55b',
+        ...ROLE_FALLBACK_POOLS.REACTIVE,
     ].filter(Boolean);
 
     const rawModels = [...new Set([
         ...(preferredModel && !String(preferredModel).includes(':') ? [preferredModel] : []),
         ...basePool,
-        ...catalogModels,
     ])];
     const modelsToTry = limitCandidatesByProvider(
         modelScoreManager.rankCandidates(
@@ -1043,7 +1031,7 @@ export async function callNvidiaStream(messages, nvidiaApiKey = null, preferredM
         const modelName = modelsToTry[i];
         if (signal?.aborted) return null;
         const start = Date.now();
-        const res = await invokeNvidiaOnce(messages, key, modelName, { stream: true, onToken, signal });
+        const res = await invokeNvidiaOnce(messages, key, modelName, { stream: true, onToken, signal, baseUrl: cloudCfg.baseUrl });
         if (res.text) {
             modelScoreManager.recordSuccess('nvidia', 'REACTIVE', modelName, Date.now() - start, i);
             return res.text;

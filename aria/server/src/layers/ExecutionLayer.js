@@ -13,12 +13,13 @@ import Logger            from '../utils/Logger.js';
 import { bus, AGENT_EVENTS } from '../core/EventBus.js';
 import {
     callOllama, callOllamaStream, routerModel, complexModel, verifyModel,
-    callNvidiaText, extractJson, MODELS
+    callNvidiaText, extractJson, MODELS, getNvidiaApiKey, getCloudProviderConfig
 } from './OutputLayer.js';
 import { pluginManager } from '../plugins/PluginManager.js';
 import { contextManager } from './ContextManager.js';
 import { subagentManager } from '../core/SubagentManager.js';
 import { desktopController, desktopActionPlanner, desktopPipeline } from '../desktop/index.js';
+import { winSdkClient } from '../native/WinSdkClient.js';
 import { formatTabListReport } from '../desktop/TabReport.js';
 import { resolveNotificationMessage } from '../utils/NotificationMessage.js';
 import { triggerManager } from '../core/TriggerManager.js';
@@ -444,6 +445,27 @@ export class ExecutionLayer {
                 }
             }
         }
+
+        // Fallback 1: Built-in C# / .NET 8 AriaWinSdk NotifyIcon toast (works inside installed Aria.exe with no extra build)
+        if (winSdkClient.isAvailable()) {
+            try {
+                const sdkNotify = await winSdkClient.showNotification('Aria', message, 4000);
+                if (sdkNotify?.shown) {
+                    Logger.success(`[Notification] Windows notification displayed via AriaWinSdk: ${message}`);
+                    bus.emit('system:notification', { title: 'Aria', message });
+                    return `Sent a Windows notification: "${message}".`;
+                }
+            } catch (sdkErr) {
+                Logger.warn(`[Notification] AriaWinSdk toast fallback failed: ${sdkErr.message}`);
+            }
+        }
+
+        // Fallback 2: Emit over WebSocket so Tauri WebView2 / Browser displays native OS Notification
+        try {
+            bus.emit('system:notification', { title: 'Aria', message });
+            Logger.info(`[Notification] Dispatched WebView/OS notification fallback: ${message}`);
+            return `Sent notification to Aria desktop UI: "${message}".`;
+        } catch {}
 
         const reason = fs.existsSync(companionExe)
             ? `The notification companion did not confirm delivery: ${launchError}`
@@ -949,29 +971,10 @@ Example output: "Vibrant premium 3D infographic illustration of deep learning ap
 
 Output ONLY the expanded, high-quality prompt.`;
 
-        // Read API key from .env file (either in workspace dir or project root)
-        let imageApiKey = '';
-        try {
-            const __dirname = path.dirname(fileURLToPath(import.meta.url));
-            const SERVER_DIR = path.join(__dirname, '..', '..');
-            const envPaths = [
-                path.join(ctx.workspaceDir, '.env'),
-                path.join(process.cwd(), '.env'),
-                path.join(SERVER_DIR, '.env')
-            ];
-            for (const envPath of envPaths) {
-                if (fs.existsSync(envPath)) {
-                    const envContent = fs.readFileSync(envPath, 'utf-8');
-                    const match = envContent.match(/image\s*=\s*["']?(nvapi-[^"'\s]+)["']?/);
-                    if (match) {
-                        imageApiKey = match[1];
-                        Logger.debug(`[DocumentMode] Loaded NVIDIA API key from ${envPath}`);
-                        break;
-                    }
-                }
-            }
-        } catch (e) {
-            Logger.warn(`Failed to read .env file: ${e.message}`);
+        // Resolve active cloud provider key (NVIDIA_API_KEY or user-selected provider)
+        let imageApiKey = getCloudProviderConfig().apiKey || getNvidiaApiKey(ctx.workspaceDir) || '';
+        if (imageApiKey) {
+            Logger.debug('[DocumentMode] Resolved active cloud API key via OutputLayer.');
         }
         
         // Phase 1: Planning / Section breakdown

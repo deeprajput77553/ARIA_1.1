@@ -695,6 +695,15 @@ function App() {
                             }
                         }
                     }
+                    else if (evt.type === 'system:notification') {
+                        const title = evt.payload?.title || 'Aria';
+                        const body = evt.payload?.message || '';
+                        if (body && typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
+                            try {
+                                new window.Notification(title, { body, icon: '/aria-star.png' });
+                            } catch {}
+                        }
+                    }
                     else if (evt.type === 'system:workspace_changed') {
                         setWorkspaceDir(evt.payload.workspaceDir);
                         appendLog({
@@ -1053,11 +1062,16 @@ function App() {
     const [serverStopped, setServerStopped] = useState(false);
     const [wakingServer, setWakingServer] = useState(false);
     const isSleepingRef = useRef(false);
+    const pipelineRunningRef = useRef(false);
     const idleTimerRef = useRef(null);
 
     useEffect(() => {
         isSleepingRef.current = isSleeping;
     }, [isSleeping]);
+
+    useEffect(() => {
+        pipelineRunningRef.current = pipelineState?.runStatus === 'running' || Boolean(pendingAction);
+    }, [pipelineState?.runStatus, pendingAction]);
 
     const getServerHttpBase = () => getBackendHttpBase();
 
@@ -1083,23 +1097,30 @@ function App() {
     }, []);
 
     const enterSleepMode = async (reason = 'manual') => {
-        setIsSleeping(true);
-        isSleepingRef.current = true;
-        if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-            try { wsRef.current.send(JSON.stringify({ type: 'system:sleep', reason })); } catch {}
-        }
+        if (reason === 'idle' && pipelineRunningRef.current) return;
         try {
             const res = await fetch(`${getServerHttpBase()}/__supervisor/sleep`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ reason }),
+                body: JSON.stringify({ reason, force: reason !== 'idle' }),
             });
+            if (res.status === 409) return;
+            setIsSleeping(true);
+            isSleepingRef.current = true;
+            if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+                try { wsRef.current.send(JSON.stringify({ type: 'system:sleep', reason })); } catch {}
+            }
             if (res.ok) {
                 setServerSleeping(true);
                 setServerStopped(true);
             }
         } catch {
             // Running without supervisor (direct mode) — WS sleep handles low-power mode
+            setIsSleeping(true);
+            isSleepingRef.current = true;
+            if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+                try { wsRef.current.send(JSON.stringify({ type: 'system:sleep', reason })); } catch {}
+            }
         }
     };
 
@@ -1143,6 +1164,10 @@ function App() {
         const resetTimer = () => {
             clearTimeout(idleTimerRef.current);
             idleTimerRef.current = setTimeout(() => {
+                if (pipelineRunningRef.current) {
+                    resetTimer();
+                    return;
+                }
                 enterSleepMode('idle');
             }, getTimeout());
         };
@@ -1153,11 +1178,14 @@ function App() {
             clearTimeout(idleTimerRef.current);
             events.forEach(ev => window.removeEventListener(ev, resetTimer));
         };
-    }, [isSleeping]);
+    }, [isSleeping, pipelineState?.runStatus]);
 
-    // Tauri global shortcut wake (Ctrl+Space)
+    // Tauri global shortcut wake (Ctrl+Space) & native WebView2 Notification permission
     useEffect(() => {
         if (!isTauriRuntime()) return;
+        if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'default') {
+            try { window.Notification.requestPermission().catch(() => {}); } catch {}
+        }
         let unlisten = null;
         let cancelled = false;
         import('@tauri-apps/api/event').then(({ listen }) => {

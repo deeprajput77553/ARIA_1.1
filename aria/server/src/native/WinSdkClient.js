@@ -112,6 +112,10 @@ export class WinSdkClient {
     async lockScreen(timeoutMs = 2500) {
         return this.request('lock_screen', {}, timeoutMs);
     }
+
+    async showNotification(title = 'Aria', message = '', timeoutMs = 4000) {
+        return this.request('show_notification', { title, message }, timeoutMs);
+    }
 }
 
 export const winSdkClient = new WinSdkClient();

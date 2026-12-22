@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Windows.Automation;
+using System.Windows.Forms;
 
 namespace AriaWinSdk;
 
@@ -45,6 +48,7 @@ internal static class Program
         string? line;
         while ((line = Console.ReadLine()) != null)
         {
+            line = line.TrimStart('\uFEFF');
             if (string.IsNullOrWhiteSpace(line)) continue;
 
             string id = "";
@@ -61,6 +65,7 @@ internal static class Program
                     "get_active_window" => GetActiveWindowInfo(),
                     "lock_screen" => new { locked = LockWorkStation() },
                     "get_ui_tree" => GetForegroundUiTree(),
+                    "show_notification" => ShowBalloonNotification(root),
                     _ => throw new InvalidOperationException($"Unknown command: {cmd}")
                 };
 
@@ -152,5 +157,47 @@ internal static class Program
         }
 
         return new { hwnd = hwnd.ToInt64().ToString(), count = elements.Count, elements };
+    }
+
+    private static object ShowBalloonNotification(JsonElement root)
+    {
+        var title = root.TryGetProperty("title", out var tProp) ? (tProp.GetString() ?? "Aria") : "Aria";
+        var message = root.TryGetProperty("message", out var mProp) ? (mProp.GetString() ?? "") : "";
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            throw new InvalidOperationException("Notification message is empty");
+        }
+
+        var done = new ManualResetEventSlim(false);
+        Exception? err = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                using var notifyIcon = new NotifyIcon
+                {
+                    Icon = SystemIcons.Information,
+                    Visible = true,
+                    BalloonTipTitle = title,
+                    BalloonTipText = message,
+                    BalloonTipIcon = ToolTipIcon.Info
+                };
+                notifyIcon.ShowBalloonTip(5000);
+                done.Set();
+                Thread.Sleep(5500);
+                notifyIcon.Visible = false;
+            }
+            catch (Exception ex)
+            {
+                err = ex;
+                done.Set();
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.IsBackground = true;
+        thread.Start();
+        done.Wait(2000);
+        if (err != null) throw err;
+        return new { shown = true, via = "AriaWinSdk" };
     }
 }

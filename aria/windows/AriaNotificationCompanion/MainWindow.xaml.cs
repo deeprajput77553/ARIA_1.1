@@ -1,4 +1,8 @@
 using System.Collections.Generic;
+using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Windows.Data.Xml.Dom;
@@ -18,6 +22,7 @@ public sealed partial class MainWindow : Window
     private readonly Queue<string> _speechQueue = new();
     private readonly HashSet<uint> _announcedNotificationIds = new();
     private readonly List<NotificationPopup> _activePopups = new();
+    private static readonly HttpClient _ariaHttp = new() { Timeout = TimeSpan.FromSeconds(3) };
     private UserNotificationListener? _listener;
     private TaskCompletionSource<bool>? _activePlayback;
     private bool _isListening;
@@ -151,9 +156,26 @@ public sealed partial class MainWindow : Window
                 return;
             }
 
+            string titleText = "";
+            string bodyText = "";
+            try
+            {
+                var binding = notification?.Notification?.Visual?.GetBinding(KnownNotificationBindings.ToastGeneric);
+                var textElements = binding?.GetTextElements()?.ToList();
+                if (textElements != null && textElements.Count > 0)
+                {
+                    titleText = textElements[0].Text ?? "";
+                    if (textElements.Count > 1)
+                    {
+                        bodyText = string.Join(" ", textElements.Skip(1).Select(t => t.Text).Where(s => !string.IsNullOrWhiteSpace(s)));
+                    }
+                }
+            }
+            catch { }
+
             if (!DispatcherQueue.TryEnqueue(
                 DispatcherQueuePriority.Normal,
-                () => HandleNotification(args.UserNotificationId, appName)))
+                () => HandleNotification(args.UserNotificationId, appName, titleText, bodyText)))
             {
                 System.Diagnostics.Debug.WriteLine("Notification event could not be dispatched to the companion UI.");
             }
@@ -165,7 +187,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void HandleNotification(uint notificationId, string appName)
+    private void HandleNotification(uint notificationId, string appName, string titleText = "", string bodyText = "")
     {
         if (!_announcedNotificationIds.Add(notificationId))
         {
@@ -199,7 +221,13 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        ActivityList.Items.Insert(0, $"{DateTime.Now:t} — You have a notification from {sourceName}.");
+        _ = ForwardNotificationToAriaAsync(notificationId, appName, sourceName, titleText, bodyText);
+
+        var preview = string.IsNullOrWhiteSpace(titleText) && string.IsNullOrWhiteSpace(bodyText)
+            ? $"You have a notification from {sourceName}."
+            : $"{sourceName}: {string.Join(" — ", new[] { titleText, bodyText }.Where(s => !string.IsNullOrWhiteSpace(s)))}";
+
+        ActivityList.Items.Insert(0, $"{DateTime.Now:t} — {preview}");
         if (ActivityList.Items.Count > 30)
         {
             ActivityList.Items.RemoveAt(ActivityList.Items.Count - 1);
@@ -220,6 +248,30 @@ public sealed partial class MainWindow : Window
         {
             _ = PlaySpeechQueueAsync();
         }
+    }
+
+    private static async Task ForwardNotificationToAriaAsync(
+        uint notificationId,
+        string appName,
+        string sourceName,
+        string title,
+        string body)
+    {
+        try
+        {
+            var payload = JsonSerializer.Serialize(new
+            {
+                id = notificationId.ToString(),
+                appName,
+                sourceName,
+                title,
+                body,
+                receivedAt = DateTime.UtcNow.ToString("O")
+            });
+            using var content = new StringContent(payload, Encoding.UTF8, "application/json");
+            await _ariaHttp.PostAsync("http://127.0.0.1:4200/api/notifications/ingest", content);
+        }
+        catch { }
     }
 
     private async Task PlaySpeechQueueAsync()

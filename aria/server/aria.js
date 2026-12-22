@@ -43,6 +43,8 @@ import OllamaPull  from './src/plugins/OllamaPull.js';
 import RunCommand  from './src/plugins/RunCommand.js';
 import FileReader  from './src/plugins/FileReader.js';
 import GenerateImage from './src/plugins/GenerateImage.js';
+import ReadNotifications from './src/plugins/ReadNotifications.js';
+import { addExternalNotification, getExternalNotifications } from './src/plugins/NotificationFeedStore.js';
 
 // ── Register Plugins ──────────────────────────────────────────────────────
 pluginManager.register(WebSearch);
@@ -52,6 +54,7 @@ pluginManager.register(OllamaPull);
 pluginManager.register(RunCommand);
 pluginManager.register(FileReader);
 pluginManager.register(GenerateImage);
+pluginManager.register(ReadNotifications);
 
 // ── Build Pipeline ────────────────────────────────────────────────────────
 const executionLayer = new ExecutionLayer();
@@ -948,7 +951,7 @@ function startDashboard() {
 
         if (urlPath === '/__internal/health' && isLoopback) {
             res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-            res.end(JSON.stringify({ ok: true, sleeping: serverSleeping, pid: process.pid }));
+            res.end(JSON.stringify({ ok: true, sleeping: serverSleeping, busy: pipelineRunning, pid: process.pid }));
             return;
         }
         if (urlPath === '/__internal/shutdown' && req.method === 'POST' && isLoopback) {
@@ -984,6 +987,30 @@ function startDashboard() {
                 res.writeHead(500, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
                 res.end(JSON.stringify({ ok: false, error: err.message }));
             }
+            return;
+        }
+
+        if (urlPath === '/api/notifications/ingest' && req.method === 'POST') {
+            try {
+                const body = await readJsonBody();
+                const entry = addExternalNotification(body || {});
+                Logger.info(`[Notification] External (${entry.sourceName}): ${[entry.title, entry.body].filter(Boolean).join(' — ') || 'received'}`);
+                broadcastToAll({ type: 'notification:external', payload: entry });
+                res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                res.end(JSON.stringify({ ok: true, entry }));
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                res.end(JSON.stringify({ ok: false, error: err.message }));
+            }
+            return;
+        }
+
+        if (urlPath === '/api/notifications/recent' && req.method === 'GET') {
+            const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+            const appFilter = urlObj.searchParams.get('app') || '';
+            const limit = Number(urlObj.searchParams.get('limit') || 20);
+            res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+            res.end(JSON.stringify({ ok: true, notifications: getExternalNotifications({ app: appFilter, limit }) }));
             return;
         }
 

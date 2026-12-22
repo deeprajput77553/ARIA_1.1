@@ -42,18 +42,27 @@ function sendJson(res, code, body) {
     res.end(JSON.stringify(body));
 }
 
-function pingWorkerHealth(timeoutMs = 1500) {
+function readWorkerHealth(timeoutMs = 1200) {
     return new Promise((resolve) => {
         const req = http.get(
             { host: '127.0.0.1', port: WORKER_PORT, path: '/__internal/health', timeout: timeoutMs },
             (res) => {
-                res.resume();
-                resolve(res.statusCode === 200);
+                let raw = '';
+                res.on('data', (c) => { raw += c; });
+                res.on('end', () => {
+                    if (res.statusCode !== 200) return resolve({ ok: false, busy: false });
+                    try { resolve(JSON.parse(raw)); }
+                    catch { resolve({ ok: true, busy: false }); }
+                });
             }
         );
-        req.on('timeout', () => { req.destroy(); resolve(false); });
-        req.on('error', () => resolve(false));
+        req.on('timeout', () => { req.destroy(); resolve({ ok: false, busy: false }); });
+        req.on('error', () => resolve({ ok: false, busy: false }));
     });
+}
+
+function pingWorkerHealth(timeoutMs = 1500) {
+    return readWorkerHealth(timeoutMs).then((h) => Boolean(h?.ok));
 }
 
 async function waitForWorkerReady(timeoutMs = 20_000) {
@@ -257,7 +266,20 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (urlPath === '/__supervisor/sleep' && req.method === 'POST') {
-        await sleepWorker('client_sleep');
+        let bodyRaw = '';
+        req.on('data', (c) => { if (bodyRaw.length < 4096) bodyRaw += c; });
+        await new Promise((r) => req.on('end', r));
+        let body = {};
+        try { body = bodyRaw ? JSON.parse(bodyRaw) : {}; } catch {}
+
+        if (body.reason === 'idle' && body.force !== true && worker) {
+            const h = await readWorkerHealth(1000);
+            if (h?.busy) {
+                return sendJson(res, 409, { ok: false, skipped: true, reason: 'pipeline_running', ...getStatusPayload() });
+            }
+        }
+
+        await sleepWorker(body.reason === 'idle' ? 'idle_sleep' : 'client_sleep');
         return sendJson(res, 200, { ok: true, ...getStatusPayload() });
     }
 
