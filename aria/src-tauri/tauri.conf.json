@@ -44,7 +44,7 @@
     "targets": "all",
     "resources": {
       "../server": "server",
-      "../native/AriaWinSdk/bin/Release/net8.0-windows": "win-sdk"
+      "../native/AriaWinSdk/bin/Release/net8.0-windows10.0.19041.0": "win-sdk"
     },
     "icon": [
       "icons/32x32.png",

@@ -12,6 +12,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function resolveSdkExecutable() {
     const candidates = [
         process.env.ARIA_WIN_SDK_PATH,
+        path.resolve(__dirname, '../../../native/AriaWinSdk/bin/Release/net8.0-windows10.0.19041.0/AriaWinSdk.exe'),
+        path.resolve(__dirname, '../../../native/AriaWinSdk/bin/Debug/net8.0-windows10.0.19041.0/AriaWinSdk.exe'),
         path.resolve(__dirname, '../../../native/AriaWinSdk/bin/Release/net8.0-windows/AriaWinSdk.exe'),
         path.resolve(__dirname, '../../../native/AriaWinSdk/bin/Debug/net8.0-windows/AriaWinSdk.exe'),
     ].filter(Boolean);
@@ -115,6 +117,10 @@ export class WinSdkClient {
 
     async showNotification(title = 'Aria', message = '', timeoutMs = 4000) {
         return this.request('show_notification', { title, message }, timeoutMs);
+    }
+
+    async getNotifications(limit = 15, timeoutMs = 4000) {
+        return this.request('get_notifications', { limit }, timeoutMs);
     }
 }
 

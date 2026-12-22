@@ -2,12 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Windows.Automation;
 using System.Windows.Forms;
+using Windows.UI.Notifications;
+using Windows.UI.Notifications.Management;
 
 namespace AriaWinSdk;
 
@@ -27,6 +30,9 @@ internal static class Program
 
     [DllImport("user32.dll")]
     private static extern bool LockWorkStation();
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetCurrentPackageFullName(ref int packageFullNameLength, StringBuilder? packageFullName);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct RECT
@@ -66,6 +72,7 @@ internal static class Program
                     "lock_screen" => new { locked = LockWorkStation() },
                     "get_ui_tree" => GetForegroundUiTree(),
                     "show_notification" => ShowBalloonNotification(root),
+                    "get_notifications" => GetWindowsNotifications(root),
                     _ => throw new InvalidOperationException($"Unknown command: {cmd}")
                 };
 
@@ -199,5 +206,96 @@ internal static class Program
         done.Wait(2000);
         if (err != null) throw err;
         return new { shown = true, via = "AriaWinSdk" };
+    }
+
+    private static bool HasPackageIdentity()
+    {
+        try
+        {
+            int len = 0;
+            int rc = GetCurrentPackageFullName(ref len, null);
+            return rc != 15700; // APPMODEL_ERROR_NO_PACKAGE
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static object GetWindowsNotifications(JsonElement root)
+    {
+        if (!HasPackageIdentity())
+        {
+            return new
+            {
+                available = false,
+                needsPackageIdentity = true,
+                status = "no_package_identity",
+                reason = "Windows restricts UserNotificationListener to apps with MSIX Package Identity (register Aria with Sparse MSIX identity to read notifications inside the same Aria app).",
+                notifications = Array.Empty<object>()
+            };
+        }
+
+        int limit = root.TryGetProperty("limit", out var limProp) && limProp.TryGetInt32(out int l) ? Math.Clamp(l, 1, 50) : 15;
+        var listener = UserNotificationListener.Current;
+        var access = listener.GetAccessStatus();
+        if (access == UserNotificationListenerAccessStatus.Unspecified)
+        {
+            access = listener.RequestAccessAsync().AsTask().GetAwaiter().GetResult();
+        }
+        if (access != UserNotificationListenerAccessStatus.Allowed)
+        {
+            return new
+            {
+                available = false,
+                needsPackageIdentity = false,
+                status = access.ToString().ToLowerInvariant(),
+                reason = $"Windows notification access status is {access}. Enable it in Windows Settings -> Privacy & security -> Notifications.",
+                notifications = Array.Empty<object>()
+            };
+        }
+
+        var rawList = listener.GetNotificationsAsync(NotificationKinds.Toast).AsTask().GetAwaiter().GetResult();
+        var items = new List<object>();
+        foreach (var n in rawList.OrderByDescending(x => x.CreationTime).Take(limit))
+        {
+            string appName = n.AppInfo?.DisplayInfo?.DisplayName ?? "Windows App";
+            if (appName.Equals("Aria", StringComparison.OrdinalIgnoreCase)) continue;
+            string title = "";
+            string body = "";
+            try
+            {
+                var binding = n.Notification?.Visual?.GetBinding(KnownNotificationBindings.ToastGeneric);
+                var texts = binding?.GetTextElements()?.ToList();
+                if (texts != null && texts.Count > 0)
+                {
+                    title = texts[0].Text ?? "";
+                    if (texts.Count > 1)
+                    {
+                        body = string.Join(" ", texts.Skip(1).Select(t => t.Text).Where(s => !string.IsNullOrWhiteSpace(s)));
+                    }
+                }
+            }
+            catch { }
+
+            items.Add(new
+            {
+                id = n.Id.ToString(),
+                appName,
+                sourceName = appName,
+                title,
+                body,
+                receivedAt = n.CreationTime.UtcDateTime.ToString("O")
+            });
+        }
+
+        return new
+        {
+            available = true,
+            needsPackageIdentity = false,
+            status = "allowed",
+            count = items.Count,
+            notifications = items
+        };
     }
 }

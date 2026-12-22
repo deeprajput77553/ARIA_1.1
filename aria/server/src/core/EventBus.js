@@ -63,6 +63,19 @@ class EventBus {
     constructor() {
         this._listeners = new Map();
         this._history   = [];   // last 100 events for dashboard replay
+        this._uiClientCount = 0;
+    }
+
+    setUiClientCount(count = 0) {
+        this._uiClientCount = Math.max(0, Number(count) || 0);
+    }
+
+    hasUiClients() {
+        return this._uiClientCount > 0;
+    }
+
+    listenerCount(event) {
+        return (this._listeners.get(event) || []).length;
     }
 
     /**

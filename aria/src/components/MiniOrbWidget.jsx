@@ -26,23 +26,21 @@ export default function MiniOrbWidget({ connected, onOpenDashboard }) {
         try {
             const cached = JSON.parse(localStorage.getItem('aria_live_orb_status') || 'null');
             if (cached?.status) return cached.status;
-        } catch {}
+        } catch {
+            // ignore storage errors
+        }
         return connected ? 'LISTENING' : 'OFFLINE';
     });
 
-    const shaderStateRef = useRef(STATUS_META[orbStatus]?.uState ?? 0.0);
+    const effectiveOrbStatus = !connected
+        ? 'OFFLINE'
+        : (orbStatus === 'OFFLINE' ? 'LISTENING' : orbStatus);
+
+    const shaderStateRef = useRef(STATUS_META[effectiveOrbStatus]?.uState ?? 0.0);
 
     useEffect(() => {
-        if (!connected) {
-            setOrbStatus('OFFLINE');
-        } else if (orbStatus === 'OFFLINE') {
-            setOrbStatus('LISTENING');
-        }
-    }, [connected]);
-
-    useEffect(() => {
-        shaderStateRef.current = STATUS_META[orbStatus]?.uState ?? (connected ? 1.0 : 0.0);
-    }, [orbStatus, connected]);
+        shaderStateRef.current = STATUS_META[effectiveOrbStatus]?.uState ?? (connected ? 1.0 : 0.0);
+    }, [effectiveOrbStatus, connected]);
 
     useEffect(() => {
         const onStorage = (e) => {
@@ -51,7 +49,9 @@ export default function MiniOrbWidget({ connected, onOpenDashboard }) {
                     const parsed = JSON.parse(e.newValue);
                     if (parsed?.status) setOrbStatus(parsed.status);
                     setOrbDetail(parsed?.detail || '');
-                } catch {}
+                } catch {
+                    // ignore malformed storage JSON
+                }
             }
         };
         window.addEventListener('storage', onStorage);
@@ -76,7 +76,11 @@ export default function MiniOrbWidget({ connected, onOpenDashboard }) {
         return () => {
             cancelled = true;
             window.removeEventListener('storage', onStorage);
-            try { unlisten?.(); } catch {}
+            try {
+                unlisten?.();
+            } catch {
+                // ignore unlisten failure on unmount
+            }
         };
     }, []);
 
@@ -235,7 +239,7 @@ export default function MiniOrbWidget({ connected, onOpenDashboard }) {
         }
     };
 
-    const meta = STATUS_META[orbStatus] || STATUS_META.OFFLINE;
+    const meta = STATUS_META[effectiveOrbStatus] || STATUS_META.OFFLINE;
 
     return (
         <div
@@ -283,7 +287,7 @@ export default function MiniOrbWidget({ connected, onOpenDashboard }) {
                         boxShadow: `0 0 8px ${meta.dot}`,
                     }}
                 />
-                {orbStatus === 'WORKING' && orbDetail ? orbDetail : meta.label}
+                {effectiveOrbStatus === 'WORKING' && orbDetail ? orbDetail : meta.label}
             </div>
         </div>
     );

@@ -430,7 +430,9 @@ function SettingsPage({ profile, workspaceDir, wsRef, connected, installedModels
             setCloseToTray(updated.closeToTray !== false);
             setDesktopPrefMsg('Windows app setting saved');
             setTimeout(() => setDesktopPrefMsg(''), 2500);
-        } catch {}
+        } catch {
+            // ignore Tauri invoke failure outside desktop runtime
+        }
     };
 
     return (
@@ -633,7 +635,9 @@ function SettingsPage({ profile, workspaceDir, wsRef, connected, installedModels
                                 try {
                                     const { invoke } = await import('@tauri-apps/api/core');
                                     await invoke('toggle_mini_orb');
-                                } catch {}
+                                } catch {
+            // ignore Tauri invoke failure outside desktop runtime
+        }
                             }}
                         >
                             <Sparkles size={13} /> Toggle Floating Mini-Orb
@@ -647,7 +651,9 @@ function SettingsPage({ profile, workspaceDir, wsRef, connected, installedModels
                                 try {
                                     const { invoke } = await import('@tauri-apps/api/core');
                                     await invoke('quit_aria_app');
-                                } catch {}
+                                } catch {
+            // ignore Tauri invoke failure outside desktop runtime
+        }
                             }}
                         >
                             <ShieldCheck size={13} /> Stop Background &amp; Quit Aria

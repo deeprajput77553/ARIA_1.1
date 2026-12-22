@@ -973,12 +973,12 @@ function startDashboard() {
                 const updated = saveProviderSettings(body);
                 const installed = await refreshInstalledModels({ force: true });
                 const catalog = getModelCatalogStatus();
-                broadcastToAll({
+                broadcastWs({
                     type: 'settings:installed_models',
                     payload: {
                         installedModels: installed,
                         modelCatalogStatus: catalog,
-                        modelScores: modelScoreManager.getScoreboard(),
+                        modelScores: modelScoreManager.getSnapshot(),
                     },
                 });
                 res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -995,7 +995,7 @@ function startDashboard() {
                 const body = await readJsonBody();
                 const entry = addExternalNotification(body || {});
                 Logger.info(`[Notification] External (${entry.sourceName}): ${[entry.title, entry.body].filter(Boolean).join(' — ') || 'received'}`);
-                broadcastToAll({ type: 'notification:external', payload: entry });
+                broadcastWs({ type: 'notification:external', payload: entry });
                 res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
                 res.end(JSON.stringify({ ok: true, entry }));
             } catch (err) {
@@ -1339,6 +1339,7 @@ function startDashboard() {
 
                 if (frame.type === 'close') {
                     wsClients.delete(socket);
+                    bus.setUiClientCount(wsClients.size);
                     socket.end();
                     break;
                 }
@@ -1368,6 +1369,7 @@ function startDashboard() {
 
         const handleClientDisconnect = () => {
             wsClients.delete(socket);
+            bus.setUiClientCount(wsClients.size);
             if (socket._mediaSessions) {
                 for (const sid of socket._mediaSessions) {
                     tempMediaService.cleanupSession(sid);
@@ -1395,6 +1397,7 @@ function startDashboard() {
             handleClientDisconnect();
         });
         wsClients.add(socket);
+        bus.setUiClientCount(wsClients.size);
 
         // Send initial state sync event
         const installedModels = await refreshInstalledModels().catch(() => []);

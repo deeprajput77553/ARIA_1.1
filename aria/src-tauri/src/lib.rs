@@ -77,13 +77,19 @@ fn find_win_sdk_exe(app: &tauri::AppHandle, root: &Path) -> Option<PathBuf> {
             .join("AriaWinSdk")
             .join("bin")
             .join("Release")
+            .join("net8.0-windows10.0.19041.0")
+            .join("AriaWinSdk.exe"),
+        root.join("native")
+            .join("AriaWinSdk")
+            .join("bin")
+            .join("Release")
             .join("net8.0-windows")
             .join("AriaWinSdk.exe"),
         root.join("native")
             .join("AriaWinSdk")
             .join("bin")
             .join("Debug")
-            .join("net8.0-windows")
+            .join("net8.0-windows10.0.19041.0")
             .join("AriaWinSdk.exe"),
     ];
 

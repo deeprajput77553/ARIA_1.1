@@ -20,6 +20,8 @@ import { contextManager } from './ContextManager.js';
 import { subagentManager } from '../core/SubagentManager.js';
 import { desktopController, desktopActionPlanner, desktopPipeline } from '../desktop/index.js';
 import { winSdkClient } from '../native/WinSdkClient.js';
+import { getExternalNotifications } from '../plugins/NotificationFeedStore.js';
+import { collectWindowsNotifications } from '../plugins/ReadNotifications.js';
 import { formatTabListReport } from '../desktop/TabReport.js';
 import { resolveNotificationMessage } from '../utils/NotificationMessage.js';
 import { triggerManager } from '../core/TriggerManager.js';
@@ -278,10 +280,29 @@ export class ExecutionLayer {
             return 'I could not replace "{my name}" because no name is saved in Settings.';
         }
 
-        const message = resolvedMessage
+        let message = resolvedMessage
             .replace(/\s+/g, ' ')
             .trim()
             .slice(0, 240);
+
+        const rawPrompt = String(ctx.rawInput || ctx.enrichedPrompt || '');
+        const wantsNotificationSummary =
+            /\b(summary|summarize|recent|latest)\b[\s\S]*\bnotifi/i.test(rawPrompt) ||
+            /\b(summary|summarize)\b[\s\S]*\bnotifi/i.test(message);
+
+        if (wantsNotificationSummary) {
+            const { items: recent, sdkStatus } = await collectWindowsNotifications({ limit: 4 });
+            if (recent.length > 0) {
+                const itemsText = recent
+                    .map(n => `${n.sourceName}: ${[n.title, n.body].filter(Boolean).join(' - ') || 'new alert'}`)
+                    .join(' | ');
+                message = `${recent.length} notification(s) — ${itemsText}`.slice(0, 240);
+            } else if (sdkStatus?.reason) {
+                message = sdkStatus.reason.slice(0, 240);
+            } else {
+                message = 'No external app notifications captured yet.';
+            }
+        }
 
         const delaySeconds = Number(
             ctx.routeDecision.featureParams?.delay_seconds ??
@@ -447,7 +468,9 @@ export class ExecutionLayer {
         }
 
         // Primary (when UI is open): native WebView2 toast (shows Aria star logo cleanly, avoids duplicate balloon)
-        const hasUiClients = bus.listenerCount('*') > 0;
+        const hasUiClients = typeof bus.hasUiClients === 'function'
+            ? bus.hasUiClients()
+            : (typeof bus.listenerCount === 'function' && bus.listenerCount('*') > 0);
         if (hasUiClients) {
             bus.emit('system:notification', { title: 'Aria', message });
             Logger.success(`[Notification] Sent desktop toast notification: ${message}`);
