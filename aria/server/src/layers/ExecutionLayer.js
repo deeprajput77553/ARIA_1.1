@@ -446,26 +446,26 @@ export class ExecutionLayer {
             }
         }
 
-        // Fallback 1: Built-in C# / .NET 8 AriaWinSdk NotifyIcon toast (works inside installed Aria.exe with no extra build)
+        // Primary (when UI is open): native WebView2 toast (shows Aria star logo cleanly, avoids duplicate balloon)
+        const hasUiClients = bus.listenerCount('*') > 0;
+        if (hasUiClients) {
+            bus.emit('system:notification', { title: 'Aria', message });
+            Logger.success(`[Notification] Sent desktop toast notification: ${message}`);
+            return `Sent a Windows notification: "${message}".`;
+        }
+
+        // Fallback when running headless (no UI connected): built-in C# / .NET 8 AriaWinSdk NotifyIcon toast
         if (winSdkClient.isAvailable()) {
             try {
                 const sdkNotify = await winSdkClient.showNotification('Aria', message, 4000);
                 if (sdkNotify?.shown) {
                     Logger.success(`[Notification] Windows notification displayed via AriaWinSdk: ${message}`);
-                    bus.emit('system:notification', { title: 'Aria', message });
                     return `Sent a Windows notification: "${message}".`;
                 }
             } catch (sdkErr) {
                 Logger.warn(`[Notification] AriaWinSdk toast fallback failed: ${sdkErr.message}`);
             }
         }
-
-        // Fallback 2: Emit over WebSocket so Tauri WebView2 / Browser displays native OS Notification
-        try {
-            bus.emit('system:notification', { title: 'Aria', message });
-            Logger.info(`[Notification] Dispatched WebView/OS notification fallback: ${message}`);
-            return `Sent notification to Aria desktop UI: "${message}".`;
-        } catch {}
 
         const reason = fs.existsSync(companionExe)
             ? `The notification companion did not confirm delivery: ${launchError}`

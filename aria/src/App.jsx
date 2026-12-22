@@ -154,6 +154,7 @@ function App() {
     };
 
     const announcePipelineUpdate = (completed, outputText = '') => {
+        if (isMiniOrbMode) return;
         const preferences = profileRef.current?.preferences || {};
         const isOrbActive = activePageRef.current === 'orb';
         const wantsChatVoice = Boolean(chatVoiceOutputRef.current) && !isOrbActive;
@@ -696,11 +697,12 @@ function App() {
                         }
                     }
                     else if (evt.type === 'system:notification') {
+                        if (isMiniOrbMode) return;
                         const title = evt.payload?.title || 'Aria';
                         const body = evt.payload?.message || '';
                         if (body && typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
                             try {
-                                new window.Notification(title, { body, icon: '/aria-star.png' });
+                                new window.Notification(title, { body, icon: '/aria-star.png', tag: 'aria-direct-notify' });
                             } catch {}
                         }
                     }
