@@ -1,3 +1,4 @@
+use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -30,6 +31,43 @@ struct DesktopPrefsState {
 fn is_port_open(port: u16) -> bool {
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     TcpStream::connect_timeout(&addr, Duration::from_millis(250)).is_ok()
+}
+
+fn check_existing_supervisor_healthy(port: u16) -> bool {
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(300)) else {
+        return false;
+    };
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(400)));
+    let _ = stream.set_write_timeout(Some(Duration::from_millis(400)));
+    let req = format!(
+        "GET /__supervisor/status HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n\r\n",
+        port
+    );
+    if stream.write_all(req.as_bytes()).is_err() {
+        return false;
+    }
+    let mut buf = String::new();
+    let _ = stream.read_to_string(&mut buf);
+    // Healthy if awake, starting, or deliberately sleeping; stale/zombie if stopped or non-Aria listener
+    buf.contains("\"state\":\"awake\"")
+        || buf.contains("\"state\":\"starting\"")
+        || buf.contains("\"sleeping\":true")
+}
+
+#[cfg(target_os = "windows")]
+fn kill_port_owner(port: u16) {
+    let script = format!(
+        "Get-NetTCPConnection -LocalPort {} -State Listen -ErrorAction SilentlyContinue | ForEach-Object {{ Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }}",
+        port
+    );
+    let mut ps = Command::new("powershell");
+    ps.args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &script])
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let _ = ps.status();
 }
 
 fn strip_verbatim(path: PathBuf) -> PathBuf {
@@ -151,7 +189,14 @@ fn ensure_writable_server_dir(app: &tauri::AppHandle, src_server_dir: &Path) -> 
 
 fn start_backend_if_needed(app: &tauri::AppHandle) -> Option<Child> {
     if is_port_open(4200) {
-        return None;
+        if check_existing_supervisor_healthy(4200) {
+            return None;
+        }
+        #[cfg(target_os = "windows")]
+        {
+            kill_port_owner(4200);
+            std::thread::sleep(Duration::from_millis(350));
+        }
     }
 
     let root = find_aria_root(app)?;

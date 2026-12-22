@@ -633,6 +633,9 @@ function App() {
                     setServerStopped(true);
                     return;
                 }
+                if (sup?.supervised && !sup?.workerRunning && sup?.state !== 'starting') {
+                    fetch(`${getServerHttpBase()}/__supervisor/wake`, { method: 'POST' }).catch(() => {});
+                }
                 reconnectTimeout = setTimeout(connect, 2000);
             };
 
@@ -1094,6 +1097,8 @@ function App() {
                 setIsSleeping(true);
                 setServerSleeping(true);
                 setServerStopped(true);
+            } else if (sup?.supervised && !sup?.workerRunning && sup?.state !== 'starting') {
+                fetch(`${getServerHttpBase()}/__supervisor/wake`, { method: 'POST' }).catch(() => {});
             }
         });
     }, []);

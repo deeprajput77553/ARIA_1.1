@@ -1,12 +1,82 @@
 [
   {
     "role": "user",
-    "content": "in brave there is 1 tab \"https://docs.google.com/forms/d/e/1FAIpQLSdHh9Z1ANs3p79RRVah8kwunfiJpQ99Eq6POdEjFNAK224aeQ/viewform\" open it and there are some mcq fill all of them ",
-    "ts": 1797920910054
+    "content": "generate image of milkyway glaxy",
+    "ts": 1797935245668
   },
   {
     "role": "assistant",
-    "content": "Solved quiz from full-page text (10 questions analyzed in one pass). Selected 8/10 matched options (2 option label(s) could not be scrolled into view).",
-    "ts": 1797921731449.0571
+    "content": "Feature [generate_image]: x NVIDIA API returned CONTENT_FILTERED across FLUX.3-image-klein & FLUX.2-klein-4b. (Even harmless test prompts currently return CONTENT_FILTERED, indicating an upstream NVIDIA hosted content-safety screening outage.)",
+    "ts": 1797935282324.485
+  },
+  {
+    "role": "user",
+    "content": "generate a doxcx report on topic agentic pipelinme ",
+    "ts": 1797935383968
+  },
+  {
+    "role": "assistant",
+    "content": "Hello! How can I assist you today?",
+    "ts": 1797936092240.5208
+  },
+  {
+    "role": "user",
+    "content": "Hello.",
+    "ts": 1797936081000
+  },
+  {
+    "role": "assistant",
+    "content": "Hello! How can I help you today?",
+    "ts": 1797936118408.53
+  },
+  {
+    "role": "user",
+    "content": "generate a doxcx report on topic agentic pipelinme ",
+    "ts": 1797936136376
+  },
+  {
+    "role": "assistant",
+    "content": "[Generation stopped]",
+    "ts": 1797936484752.6248
+  },
+  {
+    "role": "user",
+    "content": "send me a notification",
+    "ts": 1797936575004
+  },
+  {
+    "role": "assistant",
+    "content": "What should the Windows notification say?",
+    "ts": 1797936576855.3662
+  },
+  {
+    "role": "user",
+    "content": "greeting or soemthing",
+    "ts": 1797936586675
+  },
+  {
+    "role": "assistant",
+    "content": "I can send a Windows greeting notification, but I'll need your explicit permission first since Desktop Control is currently off and system actions require approval—shall I proceed?",
+    "ts": 1797936604216.032
+  },
+  {
+    "role": "user",
+    "content": "go",
+    "ts": 1797936614353
+  },
+  {
+    "role": "assistant",
+    "content": "I couldn't show the Windows notification. The Windows notification companion is not built.",
+    "ts": 1797936719238.7627
+  },
+  {
+    "role": "user",
+    "content": "can u send me a notifiaction of summary of my notification ",
+    "ts": 1797937616795
+  },
+  {
+    "role": "assistant",
+    "content": "Sent a Windows notification: \"No external app notifications captured yet. Start AriaNotificationCompanion MSIX with Windows Notification access enabled.\".",
+    "ts": 1797938606890.621
   }
 ]
