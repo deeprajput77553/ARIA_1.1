@@ -17,6 +17,8 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 #[cfg(target_os = "windows")]
 use std::os::windows::process::CommandExt;
 
+mod win_notifications;
+
 #[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
@@ -187,7 +189,7 @@ fn ensure_writable_server_dir(app: &tauri::AppHandle, src_server_dir: &Path) -> 
     src_server_dir.to_path_buf()
 }
 
-fn start_backend_if_needed(app: &tauri::AppHandle) -> Option<Child> {
+fn start_backend_if_needed(app: &tauri::AppHandle, notif_bridge_url: Option<&str>) -> Option<Child> {
     if is_port_open(4200) {
         if check_existing_supervisor_healthy(4200) {
             return None;
@@ -220,6 +222,9 @@ fn start_backend_if_needed(app: &tauri::AppHandle) -> Option<Child> {
 
     if let Some(sdk_exe) = find_win_sdk_exe(app, &root) {
         cmd.env("ARIA_WIN_SDK_PATH", sdk_exe);
+    }
+    if let Some(bridge_url) = notif_bridge_url {
+        cmd.env("ARIA_WIN_NOTIFICATIONS_URL", bridge_url);
     }
 
     #[cfg(target_os = "windows")]
@@ -318,7 +323,13 @@ fn set_desktop_app_settings(
 }
 
 #[tauri::command]
+fn get_windows_notifications(app: tauri::AppHandle, limit: Option<usize>) -> serde_json::Value {
+    win_notifications::read_windows_notifications(&app, limit.unwrap_or(15))
+}
+
+#[tauri::command]
 fn quit_aria_app(app: tauri::AppHandle) {
+    win_notifications::cleanup_bridge_discovery(&app);
     stop_managed_backend(&app);
     app.exit(0);
 }
@@ -369,11 +380,13 @@ pub fn run() {
             show_main_dashboard,
             get_desktop_app_settings,
             set_desktop_app_settings,
+            get_windows_notifications,
             quit_aria_app
         ])
         .setup(|app| {
             let handle = app.handle();
-            if let Some(child) = start_backend_if_needed(handle) {
+            let notif_bridge_url = win_notifications::start_notification_bridge(handle.clone());
+            if let Some(child) = start_backend_if_needed(handle, notif_bridge_url.as_deref()) {
                 if let Some(state) = handle.try_state::<BackendProcessState>() {
                     if let Ok(mut guard) = state.child.lock() {
                         *guard = Some(child);
@@ -406,6 +419,7 @@ pub fn run() {
                         let _ = toggle_mini_orb(app.clone());
                     }
                     "quit" => {
+                        win_notifications::cleanup_bridge_discovery(app);
                         stop_managed_backend(app);
                         app.exit(0);
                     }
@@ -454,6 +468,7 @@ pub fn run() {
 
     app.run(|app_handle, event| {
         if matches!(event, RunEvent::Exit) {
+            win_notifications::cleanup_bridge_discovery(app_handle);
             stop_managed_backend(app_handle);
         }
     });

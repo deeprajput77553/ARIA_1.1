@@ -61,6 +61,35 @@ function validateRoute(r) {
     );
 }
 
+function extractNotificationAppFilter(text = '') {
+    const apps = ['whatsapp', 'slack', 'teams', 'discord', 'telegram', 'outlook', 'gmail', 'mail', 'chrome', 'brave'];
+    const lower = String(text).toLowerCase();
+    return apps.find((app) => new RegExp(`\\b${app}\\b`, 'i').test(lower)) || '';
+}
+
+function deriveFallbackRoute(prompt = '') {
+    const text = String(prompt || '').trim();
+    const mentionsNotif = /\bnotifi?(?:c(?:a|ac)|ac)?tion?s?\b|\bnotifs?\b/i.test(text);
+    if (mentionsNotif) {
+        const asksToSend = /\b(send|show|display|trigger|pop|notify)\b/i.test(text);
+        const asksSummary = /\b(summary|summarize|recent|latest|unread)\b/i.test(text);
+        const asksToRead = /\b(read|check|list|get|show|what(?:'s| are)|any)\b/i.test(text);
+        if (asksToSend && asksSummary) {
+            return makeRoute('notification', 'low', 'notification_summary_request', '', 0.85, null, {
+                message: 'Summary of your notifications',
+            });
+        }
+        if (asksToRead && /\b(my|recent|latest|new|all|windows|app|whatsapp|slack|teams|discord|telegram)\b/i.test(text)) {
+            return makeRoute('feature', 'low', 'read_notifications', '', 0.85, 'read_notifications', {
+                app: extractNotificationAppFilter(text),
+                limit: 10,
+            });
+        }
+    }
+    return makeRoute('reactive', 'low', 'fallback',
+        `Answer helpfully. User said: "${text}"`, 0.5);
+}
+
 // ── Main LLM Router ─────────────────────────────────────────────────────────
 export class RouterLayer {
     get name() { return 'RouterLayer'; }
@@ -212,9 +241,8 @@ JSON:
         }
 
         if (!validateRoute(parsed)) {
-            Logger.warn('[RouterLayer] Fallback to reactive');
-            parsed = makeRoute('reactive', 'low', 'fallback',
-                `Answer helpfully. User said: "${ctx.enrichedPrompt}"`, 0.5);
+            Logger.warn('[RouterLayer] Fallback route resolution');
+            parsed = deriveFallbackRoute(ctx.enrichedPrompt);
         }
 
         // Low confidence — add clarification hint

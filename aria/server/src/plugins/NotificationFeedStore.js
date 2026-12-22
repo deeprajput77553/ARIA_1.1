@@ -1,4 +1,4 @@
-// In-memory store for recent external Windows app notifications forwarded by AriaNotificationCompanion.
+// In-memory ring buffer for recent external Windows app notifications.
 
 const MAX_NOTIFICATIONS = 50;
 const recentNotifications = [];
@@ -12,7 +12,17 @@ export function addExternalNotification({ id = null, appName = '', sourceName = 
         body: String(body || '').trim(),
         receivedAt: receivedAt || new Date().toISOString(),
     };
+
+    const existingIdx = recentNotifications.findIndex((item) =>
+        String(item.id) === String(entry.id) &&
+        item.sourceName.toLowerCase() === entry.sourceName.toLowerCase()
+    );
+    if (existingIdx !== -1) {
+        recentNotifications.splice(existingIdx, 1);
+    }
+
     recentNotifications.unshift(entry);
+    recentNotifications.sort((a, b) => Date.parse(b.receivedAt || 0) - Date.parse(a.receivedAt || 0));
     if (recentNotifications.length > MAX_NOTIFICATIONS) {
         recentNotifications.length = MAX_NOTIFICATIONS;
     }

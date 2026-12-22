@@ -30,6 +30,7 @@ windows/*/bin/
 windows/*/obj/
 aria/native/*/bin/
 aria/native/*/obj/
+aria/native/AriaIdentity/*.msix
 aria/src-tauri/target/
 server/.aria-triggers.json
 aria/server/.aria-triggers.json

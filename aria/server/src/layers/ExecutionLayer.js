@@ -520,8 +520,9 @@ export class ExecutionLayer {
         const desktopStatus = desktopController.enabled
             ? `Desktop Control is ON (approval required: ${desktopController.requireConfirmation}). You can attempt to inspect and operate accessible visible apps and browser pages when the user explicitly asks. Do not claim you categorically cannot open websites or interact with forms. Capability questions alone do not authorize actions; explain that the user can ask you to proceed.`
             : 'Desktop Control is OFF. You can still answer questions the user shares, but interacting with visible apps or browser pages requires Desktop Control to be enabled. State this requirement accurately instead of claiming you can never interact with websites or forms.';
+        const capabilityNote = 'Aria supports sending Windows desktop notifications and reading/summarizing Windows Action Center notifications via the Aria.DesktopApp Windows integration when requested.';
         const sys    = contextManager.buildContextHeader(
-            `You are Aria, a concise and friendly local AI assistant.${brevity}\n${desktopStatus}\nInstruction: ${extra}`,
+            `You are Aria, a concise and friendly local AI assistant.${brevity}\n${desktopStatus}\n${capabilityNote}\nInstruction: ${extra}`,
             ctx.visualContext,
             this.resolveRequireConfirm(ctx) ? 'ask' : 'direct'
         );
