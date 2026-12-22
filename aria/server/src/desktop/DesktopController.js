@@ -12,6 +12,7 @@ import Logger from '../utils/Logger.js';
 import { bus, AGENT_EVENTS } from '../core/EventBus.js';
 import { visualContextManager } from '../vision/index.js';
 import { UIAutomationService } from './UIAutomationService.js';
+import { winSdkClient } from '../native/WinSdkClient.js';
 import { toScreenOcrElements } from '../vision/VisionCoordinates.js';
 import {
     findUniqueOcrTarget,
@@ -278,34 +279,51 @@ export class DesktopController {
         bus.emit(AGENT_EVENTS.DESKTOP_EXECUTING, { actionId: meta.actionId || null, steps });
         Logger.stage('Desktop', `Executing ${steps.length} GUI action(s)...`);
 
-        const result = await new Promise((resolve, reject) => {
-            const child = spawn('python', [INPUT_SCRIPT], {
-                windowsHide: true,
-                env: {
-                    ...process.env,
-                    ARIA_DESKTOP_ACTIONS: JSON.stringify(steps),
-                },
+        const isSingleLock = steps.length === 1 && (
+            steps[0].action === 'lock_screen' ||
+            (steps[0].action === 'hotkey' && Array.isArray(steps[0].keys) && steps[0].keys.map(k => String(k).toLowerCase()).join('+') === 'win+l')
+        );
+
+        let result = null;
+        if (isSingleLock && winSdkClient.isAvailable()) {
+            try {
+                const sdkRes = await winSdkClient.lockScreen(2500);
+                result = { ok: true, results: [{ action: 'lock_screen', ok: Boolean(sdkRes?.locked ?? true), via: 'AriaWinSdk' }] };
+            } catch {
+                result = null;
+            }
+        }
+
+        if (!result) {
+            result = await new Promise((resolve, reject) => {
+                const child = spawn('python', [INPUT_SCRIPT], {
+                    windowsHide: true,
+                    env: {
+                        ...process.env,
+                        ARIA_DESKTOP_ACTIONS: JSON.stringify(steps),
+                    },
+                });
+                let out = '';
+                let err = '';
+                const timer = setTimeout(() => {
+                    child.kill();
+                    reject(new Error('Desktop input execution timed out'));
+                }, 25_000);
+                child.stdout.on('data', d => { out += d.toString('utf-8'); });
+                child.stderr.on('data', d => { err += d.toString('utf-8'); });
+                child.on('error', e => { clearTimeout(timer); reject(e); });
+                child.on('close', code => {
+                    clearTimeout(timer);
+                    try {
+                        const parsed = JSON.parse(out.trim().split(/\r?\n/).pop() || '{}');
+                        if (parsed.ok) resolve(parsed);
+                        else reject(new Error(parsed.error || err.trim() || `Exit ${code}`));
+                    } catch {
+                        reject(new Error(err.trim() || out.trim() || `Desktop script failed (exit ${code})`));
+                    }
+                });
             });
-            let out = '';
-            let err = '';
-            const timer = setTimeout(() => {
-                child.kill();
-                reject(new Error('Desktop input execution timed out'));
-            }, 25_000);
-            child.stdout.on('data', d => { out += d.toString('utf-8'); });
-            child.stderr.on('data', d => { err += d.toString('utf-8'); });
-            child.on('error', e => { clearTimeout(timer); reject(e); });
-            child.on('close', code => {
-                clearTimeout(timer);
-                try {
-                    const parsed = JSON.parse(out.trim().split(/\r?\n/).pop() || '{}');
-                    if (parsed.ok) resolve(parsed);
-                    else reject(new Error(parsed.error || err.trim() || `Exit ${code}`));
-                } catch {
-                    reject(new Error(err.trim() || out.trim() || `Desktop script failed (exit ${code})`));
-                }
-            });
-        });
+        }
 
         const record = {
             id: meta.actionId || `exec_${Date.now()}`,

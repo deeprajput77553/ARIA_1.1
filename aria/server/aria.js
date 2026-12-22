@@ -21,7 +21,7 @@ import { contextManager }  from './src/layers/ContextManager.js';
 import { RouterLayer }     from './src/layers/RouterLayer.js';
 import { ExecutionLayer }  from './src/layers/ExecutionLayer.js';
 import { ReflectionLayer } from './src/layers/ReflectionLayer.js';
-import { OutputLayer, refreshInstalledModels, getModelCatalogStatus, modelScoreManager, routerModel, extractJson } from './src/layers/OutputLayer.js';
+import { OutputLayer, refreshInstalledModels, getModelCatalogStatus, modelScoreManager, routerModel, extractJson, getProviderSettings, saveProviderSettings } from './src/layers/OutputLayer.js';
 import { runTerminal }     from './src/layers/ExecutionLayer.js';
 import { tempMediaService } from './src/media/TempMediaService.js';
 
@@ -955,6 +955,35 @@ function startDashboard() {
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ ok: true }));
             gracefulExitForSleep('supervisor_http_shutdown');
+            return;
+        }
+
+        if (urlPath === '/api/settings/providers' && req.method === 'GET') {
+            res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+            res.end(JSON.stringify(getProviderSettings()));
+            return;
+        }
+
+        if (urlPath === '/api/settings/providers' && req.method === 'POST') {
+            try {
+                const body = await readJsonBody();
+                const updated = saveProviderSettings(body);
+                const installed = await refreshInstalledModels({ force: true });
+                const catalog = getModelCatalogStatus();
+                broadcastToAll({
+                    type: 'settings:installed_models',
+                    payload: {
+                        installedModels: installed,
+                        modelCatalogStatus: catalog,
+                        modelScores: modelScoreManager.getScoreboard(),
+                    },
+                });
+                res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                res.end(JSON.stringify({ ok: true, settings: { ...updated, catalogStatus: catalog }, installedCount: installed.length }));
+            } catch (err) {
+                res.writeHead(500, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                res.end(JSON.stringify({ ok: false, error: err.message }));
+            }
             return;
         }
 

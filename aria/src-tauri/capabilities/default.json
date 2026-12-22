@@ -6,7 +6,10 @@
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",
+    "core:window:allow-show",
+    "core:window:allow-hide",
     "core:event:default",
+    "autostart:default",
     "global-shortcut:allow-register",
     "global-shortcut:allow-unregister"
   ]

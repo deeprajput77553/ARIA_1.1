@@ -11,6 +11,7 @@ import { isTauriRuntime } from '../utils/backendUrl';
 
 const STATUS_META = {
     LISTENING: { label: 'Listening', dot: '#22d3ee', border: 'rgba(34,211,238,0.55)', uState: 1.0 },
+    WORKING:   { label: 'Working...', dot: '#38bdf8', border: 'rgba(56,189,248,0.75)', uState: 1.0 },
     ANALYZING: { label: 'Analyzing', dot: '#c084fc', border: 'rgba(192,132,252,0.55)', uState: 1.0 },
     THINKING:  { label: 'Thinking',  dot: '#a855f7', border: 'rgba(168,85,247,0.55)', uState: 1.0 },
     SPEAKING:  { label: 'Speaking',  dot: '#f472b6', border: 'rgba(244,114,182,0.65)', uState: 2.0 },
@@ -20,6 +21,7 @@ const STATUS_META = {
 
 export default function MiniOrbWidget({ connected, onOpenDashboard }) {
     const containerRef = useRef(null);
+    const [orbDetail, setOrbDetail] = useState('');
     const [orbStatus, setOrbStatus] = useState(() => {
         try {
             const cached = JSON.parse(localStorage.getItem('aria_live_orb_status') || 'null');
@@ -48,6 +50,7 @@ export default function MiniOrbWidget({ connected, onOpenDashboard }) {
                 try {
                     const parsed = JSON.parse(e.newValue);
                     if (parsed?.status) setOrbStatus(parsed.status);
+                    setOrbDetail(parsed?.detail || '');
                 } catch {}
             }
         };
@@ -61,6 +64,7 @@ export default function MiniOrbWidget({ connected, onOpenDashboard }) {
                     if (cancelled) return;
                     listen('aria:orb-status', (ev) => {
                         if (ev.payload?.status) setOrbStatus(ev.payload.status);
+                        setOrbDetail(ev.payload?.detail || '');
                     }).then((fn) => {
                         if (cancelled) fn();
                         else unlisten = fn;
@@ -279,7 +283,7 @@ export default function MiniOrbWidget({ connected, onOpenDashboard }) {
                         boxShadow: `0 0 8px ${meta.dot}`,
                     }}
                 />
-                {meta.label}
+                {orbStatus === 'WORKING' && orbDetail ? orbDetail : meta.label}
             </div>
         </div>
     );

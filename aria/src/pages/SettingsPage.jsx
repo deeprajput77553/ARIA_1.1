@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { User, Folder, Download, ShieldAlert, CheckCircle, RefreshCw, Palette, Sparkles, Layers, Type, Volume2, Cpu, AlertTriangle, Database } from '../components/animated-icons/lucide';
+import { User, Folder, Download, ShieldAlert, CheckCircle, RefreshCw, Palette, Sparkles, Layers, Type, Volume2, Cpu, AlertTriangle, Database, Eye, EyeOff, Globe, Monitor, ShieldCheck } from '../components/animated-icons/lucide';
 import { rankModelsByReliability } from '../utils/modelCatalog.js';
+import { getBackendHttpBase, isTauriRuntime } from '../utils/backendUrl';
 
 function SettingsPage({ profile, workspaceDir, wsRef, connected, installedModels = [], modelCatalogStatus = {}, modelScores = { scores: [] } }) {
     const [userName, setUserName] = useState(profile?.user_name || 'Deep Rajput');
@@ -13,6 +14,27 @@ function SettingsPage({ profile, workspaceDir, wsRef, connected, installedModels
     const [workspaceSaved, setWorkspaceSaved] = useState(false);
     const [prefSaved, setPrefSaved] = useState(false);
     const [mappingsSaved, setMappingsSaved] = useState(false);
+
+    // Multi-provider API keys & endpoints
+    const [activeProvider, setActiveProvider] = useState('nvidia');
+    const [nvidiaKey, setNvidiaKey] = useState('');
+    const [openaiKey, setOpenaiKey] = useState('');
+    const [openrouterKey, setOpenrouterKey] = useState('');
+    const [groqKey, setGroqKey] = useState('');
+    const [customBaseUrl, setCustomBaseUrl] = useState('');
+    const [customApiKey, setCustomApiKey] = useState('');
+    const [ollamaUrl, setOllamaUrl] = useState('http://127.0.0.1:11434/api/chat');
+    const [keyStatusMap, setKeyStatusMap] = useState({});
+    const [showKeys, setShowKeys] = useState(false);
+    const [savingProviders, setSavingProviders] = useState(false);
+    const [providerSaveMsg, setProviderSaveMsg] = useState('');
+    const [providerSaveErr, setProviderSaveErr] = useState('');
+
+    // Windows Desktop App preferences (Tauri only)
+    const [inTauri] = useState(() => isTauriRuntime());
+    const [autostart, setAutostart] = useState(false);
+    const [closeToTray, setCloseToTray] = useState(true);
+    const [desktopPrefMsg, setDesktopPrefMsg] = useState('');
  
     const [themeMode, setThemeMode] = useState(profile?.preferences?.theme || 'dark');
     const [glowIntensity, setGlowIntensity] = useState(profile?.preferences?.glow || 'normal');
@@ -338,6 +360,79 @@ function SettingsPage({ profile, workspaceDir, wsRef, connected, installedModels
         return () => window.removeEventListener('settings:pull_done', handlePullDone);
     }, []);
 
+    useEffect(() => {
+        if (!connected) return;
+        fetch(`${getBackendHttpBase()}/api/settings/providers`, { cache: 'no-store' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+                if (!data) return;
+                if (data.activeProvider) setActiveProvider(data.activeProvider);
+                if (typeof data.customBaseUrl === 'string') setCustomBaseUrl(data.customBaseUrl);
+                if (typeof data.ollamaUrl === 'string' && data.ollamaUrl) setOllamaUrl(data.ollamaUrl);
+                if (data.keys) setKeyStatusMap(data.keys);
+            })
+            .catch(() => {});
+    }, [connected]);
+
+    useEffect(() => {
+        if (!inTauri) return;
+        import('@tauri-apps/api/core')
+            .then(({ invoke }) => invoke('get_desktop_app_settings'))
+            .then((res) => {
+                if (!res) return;
+                setAutostart(Boolean(res.autostart));
+                setCloseToTray(res.closeToTray !== false);
+            })
+            .catch(() => {});
+    }, [inTauri]);
+
+    const handleSaveProviders = async (e) => {
+        e.preventDefault();
+        setSavingProviders(true);
+        setProviderSaveMsg('');
+        setProviderSaveErr('');
+        try {
+            const payload = { activeProvider, customBaseUrl, ollamaUrl };
+            if (nvidiaKey.trim()) payload.nvidiaKey = nvidiaKey.trim();
+            if (openaiKey.trim()) payload.openaiKey = openaiKey.trim();
+            if (openrouterKey.trim()) payload.openrouterKey = openrouterKey.trim();
+            if (groqKey.trim()) payload.groqKey = groqKey.trim();
+            if (customApiKey.trim()) payload.customApiKey = customApiKey.trim();
+
+            const res = await fetch(`${getBackendHttpBase()}/api/settings/providers`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+            if (data.settings?.keys) setKeyStatusMap(data.settings.keys);
+            setNvidiaKey('');
+            setOpenaiKey('');
+            setOpenrouterKey('');
+            setGroqKey('');
+            setCustomApiKey('');
+            setProviderSaveMsg(`Saved! Loaded ${data.installedCount ?? 0} model(s) from ${activeProvider.toUpperCase()}.`);
+            setTimeout(() => setProviderSaveMsg(''), 5000);
+        } catch (err) {
+            setProviderSaveErr(err instanceof Error ? err.message : String(err));
+        } finally {
+            setSavingProviders(false);
+        }
+    };
+
+    const updateWindowsAppSetting = async (patch) => {
+        if (!inTauri) return;
+        try {
+            const { invoke } = await import('@tauri-apps/api/core');
+            const updated = await invoke('set_desktop_app_settings', patch);
+            setAutostart(Boolean(updated.autostart));
+            setCloseToTray(updated.closeToTray !== false);
+            setDesktopPrefMsg('Windows app setting saved');
+            setTimeout(() => setDesktopPrefMsg(''), 2500);
+        } catch {}
+    };
+
     return (
         <div className="settings-page-container">
             {pulling && (
@@ -356,6 +451,211 @@ function SettingsPage({ profile, workspaceDir, wsRef, connected, installedModels
             </header>
 
             <div className="settings-cards-grid">
+
+                <div className="settings-card-item col-span-2">
+                    <h3 className="settings-card-title"><Globe size={16} /> AI Providers &amp; API Keys</h3>
+                    <form onSubmit={handleSaveProviders} className="settings-form">
+                        <div className="custom-grid-2">
+                            <div className="form-group">
+                                <label className="form-label">Active Cloud Provider</label>
+                                <select
+                                    className="form-input"
+                                    value={activeProvider}
+                                    onChange={(e) => setActiveProvider(e.target.value)}
+                                >
+                                    <option value="nvidia">NVIDIA NIM (integrate.api.nvidia.com)</option>
+                                    <option value="openai">OpenAI (api.openai.com/v1)</option>
+                                    <option value="openrouter">OpenRouter (openrouter.ai/api/v1)</option>
+                                    <option value="groq">Groq (api.groq.com/openai/v1)</option>
+                                    <option value="custom">Custom OpenAI-Compatible Endpoint</option>
+                                </select>
+                                <span className="form-help">Choose which provider key Aria uses for chat, routing, planning, and model discovery.</span>
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">Local Ollama Endpoint URL</label>
+                                <input
+                                    type="text"
+                                    className="form-input"
+                                    value={ollamaUrl}
+                                    onChange={(e) => setOllamaUrl(e.target.value)}
+                                    placeholder="http://127.0.0.1:11434/api/chat"
+                                />
+                                <span className="form-help">Used as offline local fallback or primary when no cloud key is set.</span>
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">
+                                    NVIDIA API Key {keyStatusMap.nvidia?.configured ? `(${keyStatusMap.nvidia.masked})` : '(not set)'}
+                                </label>
+                                <input
+                                    type={showKeys ? 'text' : 'password'}
+                                    className="form-input"
+                                    value={nvidiaKey}
+                                    onChange={(e) => setNvidiaKey(e.target.value)}
+                                    placeholder={keyStatusMap.nvidia?.configured ? 'Saved — enter new key to replace' : 'nvapi-...'}
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">
+                                    OpenAI API Key {keyStatusMap.openai?.configured ? `(${keyStatusMap.openai.masked})` : '(not set)'}
+                                </label>
+                                <input
+                                    type={showKeys ? 'text' : 'password'}
+                                    className="form-input"
+                                    value={openaiKey}
+                                    onChange={(e) => setOpenaiKey(e.target.value)}
+                                    placeholder={keyStatusMap.openai?.configured ? 'Saved — enter new key to replace' : 'sk-...'}
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">
+                                    OpenRouter API Key {keyStatusMap.openrouter?.configured ? `(${keyStatusMap.openrouter.masked})` : '(not set)'}
+                                </label>
+                                <input
+                                    type={showKeys ? 'text' : 'password'}
+                                    className="form-input"
+                                    value={openrouterKey}
+                                    onChange={(e) => setOpenrouterKey(e.target.value)}
+                                    placeholder={keyStatusMap.openrouter?.configured ? 'Saved — enter new key to replace' : 'sk-or-...'}
+                                />
+                            </div>
+
+                            <div className="form-group">
+                                <label className="form-label">
+                                    Groq API Key {keyStatusMap.groq?.configured ? `(${keyStatusMap.groq.masked})` : '(not set)'}
+                                </label>
+                                <input
+                                    type={showKeys ? 'text' : 'password'}
+                                    className="form-input"
+                                    value={groqKey}
+                                    onChange={(e) => setGroqKey(e.target.value)}
+                                    placeholder={keyStatusMap.groq?.configured ? 'Saved — enter new key to replace' : 'gsk_...'}
+                                />
+                            </div>
+
+                            {activeProvider === 'custom' && (
+                                <>
+                                    <div className="form-group">
+                                        <label className="form-label">Custom OpenAI-Compatible Base URL</label>
+                                        <input
+                                            type="text"
+                                            className="form-input"
+                                            value={customBaseUrl}
+                                            onChange={(e) => setCustomBaseUrl(e.target.value)}
+                                            placeholder="https://api.together.xyz/v1 or http://localhost:1234/v1"
+                                        />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">
+                                            Custom API Key {keyStatusMap.custom?.configured ? `(${keyStatusMap.custom.masked})` : '(optional)'}
+                                        </label>
+                                        <input
+                                            type={showKeys ? 'text' : 'password'}
+                                            className="form-input"
+                                            value={customApiKey}
+                                            onChange={(e) => setCustomApiKey(e.target.value)}
+                                            placeholder="Enter custom bearer key..."
+                                        />
+                                    </div>
+                                </>
+                            )}
+                        </div>
+
+                        <div className="settings-actions-row">
+                            <button type="submit" className="save-settings-btn" disabled={!connected || savingProviders}>
+                                {savingProviders ? 'Saving & Testing...' : 'Save & Refresh Models'}
+                            </button>
+                            <button
+                                type="button"
+                                className="pull-recommended-btn"
+                                onClick={() => setShowKeys((s) => !s)}
+                            >
+                                {showKeys ? <><EyeOff size={13} /> Hide Keys</> : <><Eye size={13} /> Show Typed Keys</>}
+                            </button>
+                            {providerSaveMsg && <span className="success-badge"><CheckCircle size={14} /> {providerSaveMsg}</span>}
+                            {providerSaveErr && <span className="form-help text-red"><AlertTriangle size={13} /> {providerSaveErr}</span>}
+                        </div>
+                    </form>
+                </div>
+
+                <div className="settings-card-item col-span-2">
+                    <h3 className="settings-card-title"><Monitor size={16} /> Windows App &amp; Background Service</h3>
+                    <div className="custom-grid-2">
+                        <div className="form-group">
+                            <div className="settings-toggle-row">
+                                <div className="settings-toggle-copy">
+                                    <label className="form-label" htmlFor="win-autostart">Launch Aria on Windows Startup</label>
+                                    <span className="form-help">Automatically start Aria in the background when you sign in to Windows.</span>
+                                </div>
+                                <label className="settings-switch">
+                                    <input
+                                        id="win-autostart"
+                                        type="checkbox"
+                                        checked={autostart}
+                                        disabled={!inTauri}
+                                        onChange={(e) => updateWindowsAppSetting({ autostart: e.target.checked })}
+                                    />
+                                    <span className="settings-switch-track" />
+                                </label>
+                            </div>
+                        </div>
+
+                        <div className="form-group">
+                            <div className="settings-toggle-row">
+                                <div className="settings-toggle-copy">
+                                    <label className="form-label" htmlFor="win-close-tray">Minimize to Tray When Closing Window (X)</label>
+                                    <span className="form-help">Keep Ctrl+Space hotkey, Mini-Orb, and triggers running in tray; off exits completely on close.</span>
+                                </div>
+                                <label className="settings-switch">
+                                    <input
+                                        id="win-close-tray"
+                                        type="checkbox"
+                                        checked={closeToTray}
+                                        disabled={!inTauri}
+                                        onChange={(e) => updateWindowsAppSetting({ close_to_tray: e.target.checked })}
+                                    />
+                                    <span className="settings-switch-track" />
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="settings-actions-row">
+                        <button
+                            type="button"
+                            className="pull-recommended-btn"
+                            disabled={!inTauri}
+                            onClick={async () => {
+                                if (!inTauri) return;
+                                try {
+                                    const { invoke } = await import('@tauri-apps/api/core');
+                                    await invoke('toggle_mini_orb');
+                                } catch {}
+                            }}
+                        >
+                            <Sparkles size={13} /> Toggle Floating Mini-Orb
+                        </button>
+                        <button
+                            type="button"
+                            className="danger-action-btn"
+                            disabled={!inTauri}
+                            onClick={async () => {
+                                if (!inTauri) return;
+                                try {
+                                    const { invoke } = await import('@tauri-apps/api/core');
+                                    await invoke('quit_aria_app');
+                                } catch {}
+                            }}
+                        >
+                            <ShieldCheck size={13} /> Stop Background &amp; Quit Aria
+                        </button>
+                        {desktopPrefMsg && <span className="success-badge"><CheckCircle size={14} /> {desktopPrefMsg}</span>}
+                        {!inTauri && <span className="form-help">Open the standalone Aria desktop app to control Windows tray and startup behavior.</span>}
+                    </div>
+                </div>
                 
                 <div className="settings-card-item">
                     <h3 className="settings-card-title"><User size={16} /> User Profile Information</h3>

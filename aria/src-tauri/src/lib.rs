@@ -1,14 +1,16 @@
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     webview::{PermissionKind, PermissionResponse},
-    Emitter, Manager, RunEvent,
+    Emitter, Manager, RunEvent, WindowEvent,
 };
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 #[cfg(target_os = "windows")]
@@ -19,6 +21,10 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 struct BackendProcessState {
     child: Mutex<Option<Child>>,
+}
+
+struct DesktopPrefsState {
+    close_to_tray: AtomicBool,
 }
 
 fn is_port_open(port: u16) -> bool {
@@ -220,12 +226,72 @@ fn show_main_dashboard(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+fn get_desktop_app_settings(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    let autostart_enabled = app.autolaunch().is_enabled().unwrap_or(false);
+    let close_to_tray = app
+        .try_state::<DesktopPrefsState>()
+        .map(|s| s.close_to_tray.load(Ordering::Relaxed))
+        .unwrap_or(true);
+    let mini_orb_visible = app
+        .get_webview_window("mini-orb")
+        .and_then(|w| w.is_visible().ok())
+        .unwrap_or(false);
+
+    Ok(serde_json::json!({
+        "autostart": autostart_enabled,
+        "closeToTray": close_to_tray,
+        "miniOrbVisible": mini_orb_visible
+    }))
+}
+
+#[tauri::command]
+fn set_desktop_app_settings(
+    app: tauri::AppHandle,
+    autostart: Option<bool>,
+    close_to_tray: Option<bool>,
+) -> Result<serde_json::Value, String> {
+    if let Some(enable) = autostart {
+        if enable {
+            let _ = app.autolaunch().enable();
+        } else {
+            let _ = app.autolaunch().disable();
+        }
+    }
+    if let Some(tray) = close_to_tray {
+        if let Some(state) = app.try_state::<DesktopPrefsState>() {
+            state.close_to_tray.store(tray, Ordering::Relaxed);
+        }
+    }
+    get_desktop_app_settings(app)
+}
+
+#[tauri::command]
+fn quit_aria_app(app: tauri::AppHandle) {
+    stop_managed_backend(&app);
+    app.exit(0);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
         .manage(BackendProcessState {
             child: Mutex::new(None),
         })
+        .manage(DesktopPrefsState {
+            close_to_tray: AtomicBool::new(true),
+        })
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.show();
+                let _ = win.unminimize();
+                let _ = win.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            None,
+        ))
         .on_permission_request(|_, kind| match kind {
             PermissionKind::Microphone
             | PermissionKind::Notifications
@@ -247,7 +313,13 @@ pub fn run() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![toggle_mini_orb, show_main_dashboard])
+        .invoke_handler(tauri::generate_handler![
+            toggle_mini_orb,
+            show_main_dashboard,
+            get_desktop_app_settings,
+            set_desktop_app_settings,
+            quit_aria_app
+        ])
         .setup(|app| {
             let handle = app.handle();
             if let Some(child) = start_backend_if_needed(handle) {
@@ -265,7 +337,7 @@ pub fn run() {
             // Build System Tray menu
             let show_item = MenuItem::with_id(app, "show", "Open Dashboard", true, None::<&str>)?;
             let orb_item = MenuItem::with_id(app, "mini_orb", "Toggle Mini-Orb", true, None::<&str>)?;
-            let quit_item = MenuItem::with_id(app, "quit", "Quit Aria", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Stop Background & Quit Aria", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show_item, &orb_item, &quit_item])?;
 
             let mut tray_builder = TrayIconBuilder::new()
@@ -310,6 +382,21 @@ pub fn run() {
             let _ = tray_builder.build(app)?;
 
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    let close_to_tray = window
+                        .app_handle()
+                        .try_state::<DesktopPrefsState>()
+                        .map(|s| s.close_to_tray.load(Ordering::Relaxed))
+                        .unwrap_or(true);
+                    if close_to_tray {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    }
+                }
+            }
         })
         .build(tauri::generate_context!())
         .expect("error while building Aria Desktop");

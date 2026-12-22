@@ -197,6 +197,45 @@ function App() {
         output: { status: '', detail: '-', badge: '-' }
     });
 
+    // Keep Mini-Orb synced when tasks run from Chat or background triggers (even when Orb is paused)
+    useEffect(() => {
+        if (isMiniOrbMode) return;
+        const broadcastStatus = (payload) => {
+            try { localStorage.setItem('aria_live_orb_status', JSON.stringify(payload)); } catch {}
+            if (isTauriRuntime()) {
+                import('@tauri-apps/api/event')
+                    .then(({ emit }) => emit('aria:orb-status', payload))
+                    .catch(() => {});
+            }
+        };
+
+        if (!connected) {
+            broadcastStatus({ status: 'OFFLINE', detail: 'Connecting', connected: false });
+            return;
+        }
+
+        if (pipelineState.runStatus === 'running') {
+            let detail = 'Working...';
+            if (pipelineState.exec?.status === 'active') {
+                const mode = pipelineState.execution?.mode;
+                detail = mode ? `Working · ${String(mode).toUpperCase()}` : (pipelineState.exec.phase || 'Executing...');
+            } else if (pipelineState.router?.status === 'active') {
+                detail = 'Routing...';
+            } else if (pipelineState.context?.status === 'active') {
+                detail = 'Context...';
+            } else if (pipelineState.reflect?.status === 'active') {
+                detail = 'Saving...';
+            }
+            broadcastStatus({ status: 'WORKING', detail, connected: true });
+        } else if (activePage !== 'orb') {
+            broadcastStatus({
+                status: 'PAUSED',
+                detail: pipelineState.runStatus === 'completed' ? 'Done' : pipelineState.runStatus === 'failed' ? 'Failed' : 'Ready (Chat)',
+                connected: true,
+            });
+        }
+    }, [pipelineState, connected, activePage]);
+
     const [sessions, setSessions] = useState(() => {
         const saved = localStorage.getItem('aria_chat_sessions');
         if (saved) {

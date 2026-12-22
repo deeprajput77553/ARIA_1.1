@@ -14,6 +14,144 @@ export { modelScoreManager };
 
 export const OLLAMA_URL = 'http://127.0.0.1:11434/api/chat';
 export const NVIDIA_BASE_URL = 'https://integrate.api.nvidia.com/v1';
+
+const PROVIDER_PRESETS = {
+    nvidia: { label: 'NVIDIA NIM', baseUrl: 'https://integrate.api.nvidia.com/v1', envKey: 'NVIDIA_API_KEY' },
+    openai: { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', envKey: 'OPENAI_API_KEY' },
+    openrouter: { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', envKey: 'OPENROUTER_API_KEY' },
+    groq: { label: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', envKey: 'GROQ_API_KEY' },
+    custom: { label: 'Custom OpenAI-Compatible', baseUrl: '', envKey: 'ARIA_CUSTOM_API_KEY' },
+};
+
+function readServerEnvMap() {
+    const map = {};
+    try {
+        const __dirname = path.dirname(fileURLToPath(import.meta.url));
+        const envPath = path.join(__dirname, '..', '..', '.env');
+        if (fs.existsSync(envPath)) {
+            const lines = fs.readFileSync(envPath, 'utf-8').split(/\r?\n/);
+            for (const line of lines) {
+                const trimmed = line.trim();
+                if (!trimmed || trimmed.startsWith('#')) continue;
+                const eq = trimmed.indexOf('=');
+                if (eq <= 0) continue;
+                const k = trimmed.slice(0, eq).trim();
+                let v = trimmed.slice(eq + 1).trim();
+                if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+                    v = v.slice(1, -1);
+                }
+                map[k] = v;
+            }
+        }
+    } catch {}
+    return map;
+}
+
+function getEnvOrFile(key, fileMap = null) {
+    if (process.env[key]) return process.env[key];
+    const m = fileMap || readServerEnvMap();
+    return m[key] || '';
+}
+
+function maskKey(k = '') {
+    if (!k) return '';
+    if (k.length <= 10) return '••••••';
+    return `${k.slice(0, 6)}••••${k.slice(-4)}`;
+}
+
+export function getProviderSettings() {
+    const fileMap = readServerEnvMap();
+    const activeProvider = (getEnvOrFile('ARIA_AI_PROVIDER', fileMap) || 'nvidia').toLowerCase();
+    const nvidiaKey = getEnvOrFile('NVIDIA_API_KEY', fileMap) || getEnvOrFile('image', fileMap);
+    const openaiKey = getEnvOrFile('OPENAI_API_KEY', fileMap);
+    const openrouterKey = getEnvOrFile('OPENROUTER_API_KEY', fileMap);
+    const groqKey = getEnvOrFile('GROQ_API_KEY', fileMap);
+    const customApiKey = getEnvOrFile('ARIA_CUSTOM_API_KEY', fileMap);
+    const customBaseUrl = getEnvOrFile('ARIA_CUSTOM_BASE_URL', fileMap);
+    const ollamaUrl = getEnvOrFile('ARIA_OLLAMA_URL', fileMap) || OLLAMA_URL;
+
+    return {
+        activeProvider: PROVIDER_PRESETS[activeProvider] ? activeProvider : 'nvidia',
+        customBaseUrl,
+        ollamaUrl,
+        keys: {
+            nvidia: { configured: Boolean(nvidiaKey), masked: maskKey(nvidiaKey) },
+            openai: { configured: Boolean(openaiKey), masked: maskKey(openaiKey) },
+            openrouter: { configured: Boolean(openrouterKey), masked: maskKey(openrouterKey) },
+            groq: { configured: Boolean(groqKey), masked: maskKey(groqKey) },
+            custom: { configured: Boolean(customApiKey), masked: maskKey(customApiKey) },
+        },
+        catalogStatus: { ...modelCatalogStatus },
+    };
+}
+
+export function getCloudProviderConfig() {
+    const fileMap = readServerEnvMap();
+    const active = (getEnvOrFile('ARIA_AI_PROVIDER', fileMap) || 'nvidia').toLowerCase();
+    const preset = PROVIDER_PRESETS[active] || PROVIDER_PRESETS.nvidia;
+    const baseUrl = active === 'custom'
+        ? (getEnvOrFile('ARIA_CUSTOM_BASE_URL', fileMap) || NVIDIA_BASE_URL).replace(/\/+$/, '')
+        : preset.baseUrl;
+    const apiKey = active === 'nvidia'
+        ? (getNvidiaApiKey() || '')
+        : getEnvOrFile(preset.envKey, fileMap);
+
+    // Fallback cleanly to NVIDIA if selected provider has no key yet and NVIDIA does
+    if (!apiKey && active !== 'nvidia') {
+        const nvFallback = getNvidiaApiKey();
+        if (nvFallback) {
+            return { provider: 'nvidia', baseUrl: NVIDIA_BASE_URL, apiKey: nvFallback };
+        }
+    }
+    return { provider: active, baseUrl, apiKey };
+}
+
+export function saveProviderSettings(payload = {}) {
+    const __dirname = path.dirname(fileURLToPath(import.meta.url));
+    const envPath = path.join(__dirname, '..', '..', '.env');
+    const existing = readServerEnvMap();
+
+    const setOrKeep = (envKey, val) => {
+        if (typeof val !== 'string') return;
+        const trimmed = val.trim();
+        if (trimmed === '') {
+            delete existing[envKey];
+            delete process.env[envKey];
+        } else {
+            existing[envKey] = trimmed;
+            process.env[envKey] = trimmed;
+        }
+    };
+
+    if (typeof payload.activeProvider === 'string' && PROVIDER_PRESETS[payload.activeProvider.toLowerCase()]) {
+        setOrKeep('ARIA_AI_PROVIDER', payload.activeProvider.toLowerCase());
+    }
+    if (typeof payload.customBaseUrl === 'string') setOrKeep('ARIA_CUSTOM_BASE_URL', payload.customBaseUrl);
+    if (typeof payload.ollamaUrl === 'string') setOrKeep('ARIA_OLLAMA_URL', payload.ollamaUrl || OLLAMA_URL);
+
+    // Only update keys when user explicitly provided a non-masked string (or empty string to clear)
+    const keyMap = {
+        nvidiaKey: 'NVIDIA_API_KEY',
+        openaiKey: 'OPENAI_API_KEY',
+        openrouterKey: 'OPENROUTER_API_KEY',
+        groqKey: 'GROQ_API_KEY',
+        customApiKey: 'ARIA_CUSTOM_API_KEY',
+    };
+    for (const [field, envKey] of Object.entries(keyMap)) {
+        if (typeof payload[field] === 'string' && !payload[field].includes('••••')) {
+            setOrKeep(envKey, payload[field]);
+        }
+    }
+
+    const serialized = Object.entries(existing)
+        .map(([k, v]) => `${k}=${/[\s#"'`]/.test(v) ? JSON.stringify(v) : v}`)
+        .join('\n') + '\n';
+    fs.writeFileSync(envPath, serialized, 'utf-8');
+
+    cachedInstalledModels = null;
+    lastCheckTime = 0;
+    return getProviderSettings();
+}
 const NVIDIA_MODEL_CACHE_TTL_MS = 10 * 60_000;
 const MAX_NVIDIA_CANDIDATES = 4;
 const NVIDIA_REQUEST_TIMEOUT_MS = 30_000;
@@ -150,7 +288,8 @@ export async function getLocalOllamaModels({ force = false } = {}) {
         return _ollamaCache.models;
     }
     try {
-        const tagsUrl = OLLAMA_URL.replace('/chat', '/tags');
+        const ollamaEndpoint = getEnvOrFile('ARIA_OLLAMA_URL') || OLLAMA_URL;
+        const tagsUrl = ollamaEndpoint.replace(/\/chat\/?$/, '/tags');
         const res = await fetch(tagsUrl, { method: 'GET', signal: AbortSignal.timeout(700) });
         if (!res.ok) {
             _ollamaCache = { models: [], checkedAt: now };
@@ -175,24 +314,34 @@ export async function getLocalOllamaModels({ force = false } = {}) {
 }
 
 export async function getInstalledModels() {
-    const nvKey = getNvidiaApiKey();
-    if (nvKey) {
+    const cloud = getCloudProviderConfig();
+    if (cloud.apiKey && cloud.baseUrl) {
         try {
-            const res = await fetch(`${NVIDIA_BASE_URL}/models`, {
+            const res = await fetch(`${cloud.baseUrl}/models`, {
                 method: 'GET',
-                headers: { Authorization: `Bearer ${nvKey}` },
+                headers: { Authorization: `Bearer ${cloud.apiKey}` },
                 signal: AbortSignal.timeout(8_000),
             });
             if (!res.ok) {
-                throw new Error(`NVIDIA model catalog returned HTTP ${res.status}`);
+                throw new Error(`${cloud.provider.toUpperCase()} model catalog returned HTTP ${res.status}`);
             }
             const data = await res.json();
-            const models = createNvidiaModelEntries(data);
+            const rawList = Array.isArray(data?.data) ? data.data : (Array.isArray(data?.models) ? data.models : []);
+            const models = cloud.provider === 'nvidia'
+                ? createNvidiaModelEntries(data)
+                : rawList
+                    .map(m => ({
+                        name: typeof m === 'string' ? m : (m?.id || m?.name),
+                        provider: cloud.provider,
+                        supportsChat: true,
+                    }))
+                    .filter(m => m.name);
+
             if (models.length === 0) {
-                throw new Error('NVIDIA model catalog response contained no model IDs');
+                throw new Error('Model catalog response contained no model IDs');
             }
             modelCatalogStatus = {
-                provider: 'nvidia',
+                provider: cloud.provider,
                 source: 'api',
                 checkedAt: new Date().toISOString(),
                 error: null,
@@ -200,17 +349,16 @@ export async function getInstalledModels() {
             return models;
         } catch (error) {
             const detail = error instanceof Error ? error.message : String(error);
-            Logger.warn(`[Model Catalog] Could not refresh NVIDIA models: ${detail}`);
-            const cachedNvidiaModels = cachedInstalledModels?.filter(model => model.provider === 'nvidia') || [];
+            Logger.warn(`[Model Catalog] Could not refresh ${cloud.provider} models: ${detail}`);
+            const cachedCloudModels = cachedInstalledModels?.filter(model => model.provider === cloud.provider) || [];
             modelCatalogStatus = {
-                provider: 'nvidia',
-                source: cachedNvidiaModels.length > 0 ? 'stale' : 'bundled',
+                provider: cloud.provider,
+                source: cachedCloudModels.length > 0 ? 'stale' : 'bundled',
                 checkedAt: new Date().toISOString(),
                 error: detail,
             };
-            return cachedNvidiaModels.length > 0
-                ? cachedNvidiaModels
-                : createNvidiaModelEntries(NVIDIA_FALLBACK_CATALOG, 'bundled');
+            if (cachedCloudModels.length > 0) return cachedCloudModels;
+            if (cloud.provider === 'nvidia') return createNvidiaModelEntries(NVIDIA_FALLBACK_CATALOG, 'bundled');
         }
     }
 
@@ -219,7 +367,7 @@ export async function getInstalledModels() {
         provider: 'ollama',
         source: models.length > 0 ? 'local' : 'unavailable',
         checkedAt: new Date().toISOString(),
-        error: models.length > 0 ? null : 'No NVIDIA API key or local Ollama models are available.',
+        error: models.length > 0 ? null : 'No cloud API key or local Ollama models are available.',
     };
     return models;
 }
@@ -367,8 +515,8 @@ function inferRoleFromModel(model) {
 // ── Single-Provider Model Invokers ──────────────────────────────────────────
 const jsonModeUnsupportedModels = new Set();
 
-async function invokeNvidiaOnce(messages, apiKey, modelName, { stream = false, onToken = null, signal = null, timeoutMs = null, maxTokens = null, role = null, jsonFormat = false } = {}) {
-    const NVIDIA_NIM_URL = `${NVIDIA_BASE_URL}/chat/completions`;
+async function invokeNvidiaOnce(messages, apiKey, modelName, { stream = false, onToken = null, signal = null, timeoutMs = null, maxTokens = null, role = null, jsonFormat = false, baseUrl = null } = {}) {
+    const NVIDIA_NIM_URL = `${(baseUrl || NVIDIA_BASE_URL).replace(/\/+$/, '')}/chat/completions`;
     const defaultTimeout = NVIDIA_REQUEST_TIMEOUT_MS;
     const effectiveTimeout = timeoutMs ?? defaultTimeout;
     const effectiveMaxTokens = maxTokens ?? (role === 'ROUTER' ? 1024 : 2048);
@@ -469,7 +617,7 @@ async function invokeOllamaOnce(messages, modelName, { jsonFormat = false, strea
     if (jsonFormat && !stream) payload.format = 'json';
 
     try {
-        const res = await fetch(OLLAMA_URL, {
+    const res = await fetch(getEnvOrFile('ARIA_OLLAMA_URL') || OLLAMA_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
@@ -658,7 +806,8 @@ export async function executeModelWithFallback(messages, options = {}) {
     }
 
     const resolvedRole = role || inferRoleFromModel(model);
-    const nvKey = getNvidiaApiKey();
+    const cloudCfg = getCloudProviderConfig();
+    const nvKey = cloudCfg.apiKey || getNvidiaApiKey();
     const localOllamaList = await getLocalOllamaModels();
     const localOllamaNames = localOllamaList.map(m => m.name);
 
@@ -693,6 +842,7 @@ export async function executeModelWithFallback(messages, options = {}) {
                 maxTokens,
                 role: resolvedRole,
                 jsonFormat,
+                baseUrl: cloudCfg.baseUrl,
             });
             // If SSE streaming failed with no output, try non-streaming on the same cloud model
             if (stream && !res.text && !res.aborted && !res.networkDown &&
@@ -703,6 +853,7 @@ export async function executeModelWithFallback(messages, options = {}) {
                     timeoutMs,
                     maxTokens,
                     role: resolvedRole,
+                    baseUrl: cloudCfg.baseUrl,
                 });
                 if (textRes.text) {
                     emitChunkedStream(textRes.text, onToken);
