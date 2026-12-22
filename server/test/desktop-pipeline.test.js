@@ -287,7 +287,7 @@ test('smart quiz solver copies full page text once, solves all answers, and tick
     assert.equal(solveCalls, 1);
     assert.equal(scrolled, true);
     assert.deepEqual(clickedNames, ['Option Bravo', 'Option Delta']);
-    assert.match(result, /Selected all 2\/2 answers from the full page/);
+    assert.match(result, /answered all \*\*2\/2\*\* questions on the form/);
 });
 
 test('page_ready matches regex-escaped URL patterns like docs\\.google\\.com/forms', async () => {

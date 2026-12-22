@@ -11,7 +11,7 @@ Aria is a full-stack, voice-enabled local workflow AI assistant combining a **Re
 3. [Project Structure](#project-structure)
 4. [Frontend UI Views & Components](#frontend-ui-views--components)
 5. [Backend Architecture & 6-Stage Pipeline](#backend-architecture--6-stage-pipeline)
-6. [7 Execution Modes](#7-execution-modes)
+6. [10 Execution Modes](#10-execution-modes)
 7. [Model Registry, Fallback & Adaptive Health Scoreboard](#model-registry-fallback--adaptive-health-scoreboard)
 8. [Subsystems](#subsystems)
    - [True Sleep / Wake Supervisor](#true-sleep--wake-supervisor)
@@ -24,22 +24,25 @@ Aria is a full-stack, voice-enabled local workflow AI assistant combining a **Re
 10. [Configuration & Persistence](#configuration--persistence)
 11. [Getting Started (Windows / PowerShell)](#getting-started-windows--powershell)
 12. [Safety & Current Limitations](#safety--current-limitations)
-13. [Architecture Diagrams](#architecture-diagrams)
+13. [Improvement Plan (Roadmap)](#improvement-plan-roadmap)
+14. [Architecture Diagrams](#architecture-diagrams)
 
 ---
 
 ## Key Features
 
-- **6-Stage Structured Agent Pipeline** (`InputParser` → `ContextManager` → `RouterLayer` → `ExecutionLayer` → `ReflectionLayer` → `OutputLayer`) with real-time EventBus telemetry and token streaming.
-- **7 Execution Modes**: `reactive`, `terminal`, `complex`, `document`, `feature`, `desktop`, and `subagent`.
-- **Adaptive Model Health Scoreboard** (`ModelScoreManager.js`): tracks per-`(provider, role, model)` health scores (`0–100`), applies error-weighted penalties and cooldowns, ignores non-model failures (aborts, network down, safety screening outages), recovers over time, and persists rankings across restarts.
+- **6-Stage Structured Agent Pipeline** (`InputParser` → `ContextManager` → `RouterLayer` → `ExecutionLayer` → `ReflectionLayer` → `OutputLayer`) with real-time EventBus telemetry, fast greeting routing, and token streaming.
+- **10 Execution Modes**: `reactive`, `terminal`, `complex`, `document`, `feature`, `desktop`, `desktop_tabs`, `notification`, **`trigger`**, and `subagent`.
+- **Time & Condition Triggers** (`TriggerManager.js`): one-shot delays, recurring intervals, and condition watchers (`window_open`, `process_running`, `file_exists`) persisted in `server/.aria-triggers.json` that wake Aria from sleep and dispatch Windows notifications or pipeline prompts automatically.
+- **Adaptive Model Health Scoreboard & JSON Mode** (`ModelScoreManager.js` + `OutputLayer.js`): tracks per-`(provider, role, model)` health scores (`0–100`), sends `response_format: { type: 'json_object' }` with automatic per-model fallback when unsupported, applies error-weighted cooldowns, and recovers over time.
 - **True Low-Power Sleep / Wake Supervisor** (`server/supervisor.js`): stops the entire `aria.js` worker process (plus Python Whisper STT, Edge TTS, Vision capture, and temp media) on sleep to free ~100% of background AI RAM/CPU, and respawns it on demand when you wake Aria from the **Sleep Clock** screen.
 - **Hands-Free Local Voice**: `faster-whisper` (`small.en`, `cpu/int8`, `beam_size=1`) for speech-to-text + `edge-tts` (`en-US-AvaNeural`) for neural voice replies with VAD gating, automatic listener recovery, and timeout-triggered worker restarts.
 - **3D Interactive Interfaces**:
   - **Voice Orb** (`OrbPage.jsx`): Three.js GLSL shader orb with multi-spectral twinkling starfield (`2,200` stars), Milky Way dust band (`1,100` specks), procedural nebula dust clouds (`22` layered sprites), 3 tilted solar-system orbital rings with orbiting motes, `ResizeObserver` centering, and a compact hover-expanding capsule control dock.
   - **Traces & History** (`HistoryPage.jsx`): 3D DNA/RNA spline timeline explorer with session assets and trace logs.
   - **Sleep Clock** (`SleepClock.jsx`): Nothing OS-inspired Always-On sleep screen (adapted from `deeprajput77553/clock`) with calendar, live weather, battery ring, quick toggles, customization drawer, and hover-expanding Wake capsule.
-- **Dynamic Windows Desktop & Browser Control**: 4-tier dynamic app discovery (no hardcoded install paths), multi-window browser tab enumeration & switching (including background and private/incognito windows), in-page vs browser-chrome UI Automation tree inspection, `background: true` execution, self-typing protection, and a stage-based `DesktopPipeline` with dynamic `waitFor` polling and a 5-consecutive-error hard stop.
+- **Dynamic Windows Desktop & Browser Control**: 4-tier dynamic app discovery (no hardcoded install paths), URL- and title-aware existing browser tab switching (`browser_tabs.ps1` with `SelectionItemPatternUrlProbe`), in-page vs browser-chrome UI Automation tree inspection (`ui_tree.ps1` reading `isSelected`/`isChecked`), full-page `extract_page_text` (`Ctrl+A → Ctrl+C`) + one-pass quiz/form solving, active-window centered scrolling + `PageDown` escalation, conversation history across desktop follow-ups (`"try again"`), and a stage-based `DesktopPipeline` with dynamic `waitFor` polling and a 5-consecutive-error hard stop.
+- **Themed Animated Two-Color Icons & Voice Polish**: custom Kinetic SVG icon system (`src/components/animated-icons/`) syncing primary strokes to Dark/Light mode and secondary strokes to Settings accent swatches (live-previewed immediately), AI chat session naming & collapsed topic icons, and structured speech formatting (`src/utils/speechText.js`) with natural pauses and concise tab-report summaries.
 - **Safer Screen Awareness & Desktop Input**: separate local OCR, cloud OCR, cloud vision, and capture-retention controls; temporary capture expiry/count limits; active-window/process identity checks; unique enabled UIA target grounding; and fresh local OCR verification before OCR-grounded clicks.
 - **Execution Telemetry**: the pipeline view reports live stage/status/timing and execution counters; model RTT is calculated from recorded successful model calls rather than randomized estimates.
 - **Upgraded WebSearch & Ephemeral Video Cache**: parallel DuckDuckGo web/video + Bing Images search, hardened `/proxy` (SSRF guard, MIME & browser-format checks, referer retry), category filter chips, safe image fallbacks, inline temp video extraction/preview (`Range` `206` seeking) with download button, and instant auto-deletion on tab switch/clear/close.
@@ -108,6 +111,8 @@ flowchart TB
 aria1/
 ├── README.md
 ├── aria_data_flow.drawio          # 4-page detailed architecture diagram (draw.io / diagrams.net)
+├── aria_project_flow.drawio       # Single-page clean system architecture diagram
+├── TODO.md                        # Active/completed pipeline & UI checklist
 ├── package.json                   # Scripts: dev, build, server (supervisor), server:direct, start
 ├── index.html                     # Google Fonts (Plus Jakarta Sans, JetBrains Mono, Outfit, Space Grotesk, Share Tech Mono)
 ├── vite.config.js
@@ -123,8 +128,9 @@ aria1/
 │   │   ├── WorkbenchPage.jsx      # Segmented tab studio (Memory, Plugins, Telemetry, Logs, Vision)
 │   │   ├── HistoryPage.jsx        # 3D DNA/RNA spline timeline explorer
 │   │   └── SettingsPage.jsx       # Profile, workspace, appearance, voice, agent model roles, Ollama pull
-│   └── components/
-│       ├── Navbar.jsx             # Collapsible sidebar (260px ↔ 72px) + Eyes/Control/Permission toggles
+│   ├── components/
+│   │   ├── animated-icons/        # 100+ two-color Kinetic SVG icons + lucide.tsx compatibility map
+│   │   ├── Navbar.jsx             # Collapsible sidebar (260px ↔ 72px) + Eyes/Control/Permission toggles
 │       ├── SleepClock.jsx/.css    # Nothing OS sleep screen + hover-expanding Wake Aria capsule
 │       ├── InteractiveGrid.jsx    # Interactive dot-matrix background grid for SleepClock
 │       ├── PluginWorkbenchTab.jsx # Opaque plugin selector, WebSearch filters, safe images, temp video player
@@ -134,12 +140,19 @@ aria1/
 │       ├── LiveLogsTab.jsx        # Full-height live log viewer
 │       ├── LogTerminal.jsx        # Collapsible bottom drawer with warn/err chips & level filters
 │       ├── LogIcon.jsx            # Shared Lucide level icons & metadata
-│       └── ScreenAwarenessTab.jsx # Opt-in vision capture, WinOCR search, UIA tree inspection, desktop controls
+│   └── utils/
+│       ├── modelCatalog.js
+│       ├── modelTelemetry.js
+│       ├── speechText.js          # Natural speech pause formatting & tab report summarization
+│       ├── speechText.test.js
+│       ├── taskNotifications.js
+│       └── taskNotifications.test.js
 └── server/
     ├── supervisor.js              # Lightweight port-4200 HTTP/WS proxy & sleep/wake process manager
     ├── aria.js                    # Worker server (internal :4201): WS protocol, queue, HTTP routes, media/proxy
     ├── .env                       # NVIDIA_API_KEY / optional config (git-ignored)
     ├── .aria-model-scores.json    # Persisted model health scores & cooldowns
+    ├── .aria-triggers.json        # Persisted active time & condition triggers
     ├── memory.json                # Last 50 conversation messages
     ├── user_data.json             # User profile, known_facts, agent_models, preferences, workspace_dir
     ├── execution_trace.json       # Last 50 pipeline execution traces
@@ -149,7 +162,8 @@ aria1/
         │   ├── Embeddings.js
         │   ├── EventBus.js
         │   ├── Pipeline.js
-        │   └── SubagentManager.js
+        │   ├── SubagentManager.js
+        │   └── TriggerManager.js  # Time delays, intervals & window/process/file condition wakeups
         ├── layers/
         │   ├── InputParser.js
         │   ├── ContextManager.js
@@ -174,6 +188,7 @@ aria1/
         │   ├── DesktopActionPlanner.js
         │   ├── DesktopController.js
         │   ├── DesktopTargetResolver.js
+        │   ├── TabReport.js
         │   ├── UIAutomationService.js
         │   ├── index.js
         │   └── scripts/
@@ -201,9 +216,17 @@ aria1/
         │       ├── whisper_worker.py
         │       └── tts_worker.py
         └── utils/
-            └── Logger.js
-    └── test/
-        └── safety.test.js          # Focused node:test coverage for vision, capture, telemetry and grounding
+            ├── Logger.js
+            └── NotificationMessage.js
+    └── test/                       # 44 node:test specs across server/test/*.test.js & src/utils/*.test.js
+        ├── desktop-pipeline.test.js
+        ├── model-catalog.test.js
+        ├── notification-message.test.js
+        ├── router-notification.test.js
+        ├── safety.test.js
+        └── trigger-manager.test.js
+└── windows/
+    └── AriaNotificationCompanion/  # .NET 8 Windows toast & popup notification helper
 ```
 
 ---
@@ -211,15 +234,15 @@ aria1/
 ## Frontend UI Views & Components
 
 - **Orb (`OrbPage.jsx`)**: Full-viewport Three.js WebGL scene with GLSL shader orb, layered particle dust, atmospheric nebula shell, deep-space twinkling starfield (`2,200` stars with spectral colors & hero spikes), tilted galactic dust band (`1,100` specks), `22` procedural nebula cloud sprites, and `3` tilted solar-system orbital rings with glowing orbiting motes. `ResizeObserver` keeps the canvas centered smoothly as the sidebar expands/collapses. The bottom `.orb-controls-floating-panel` collapses inactive buttons into `34×34px` icon circles that expand into labeled capsules on hover while keeping the active voice state expanded.
-- **Messages (`ChatPage.jsx`)**: Multi-session conversation UI persisted to `localStorage` and synced to the backend on connect/switch. Supports inline DOCX preview (`docx-preview`), execution mode tags (`#ask` / `#direct`), copy/edit/retry actions, voice input, and collapsible per-message trace logs.
+- **Messages (`ChatPage.jsx`)**: Multi-session conversation UI persisted to `localStorage` and synced to the backend on connect/switch, with AI-generated session titles/icons (`chat:name_session`), compact topic icons in the collapsed sidebar rail, inline DOCX preview (`docx-preview`), execution mode tags (`#ask` / `#direct`), Orb Audio toggle, voice input, and collapsible per-message trace logs.
 - **Workbench (`WorkbenchPage.jsx`)**: Unified segmented glass tab bar with 5 panels:
   1. **AI Memory Console** — inspect/edit `known_facts`, user profile keys, and `agent_models`.
   2. **Plugin Workbench** — opaque dropdown with plugin short descriptions, JSON schema viewer, dynamic parameter form, WebSearch filter chips (`All` / `Web` / `Images` / `Videos`), safe image cards with zoom/download & fallback UI, and inline temp video preview/download/auto-cleanup.
-  3. **Telemetry & Pipeline** — 6-stage `PipelineVisualizer`, WebSocket/provider cards, and live **Model Health Scoreboard** table with **Reset Scores** action.
+  3. **Telemetry & Pipeline** — 6-stage `PipelineVisualizer`, WebSocket/provider cards, live **Model Health Scoreboard** (`Clean Retired` & `Reset Scores`), and **Scheduled Triggers & Condition Watchers** panel (`Refresh` & `Cancel`).
   4. **Live Logs** — dedicated full-pane log stream.
   5. **Screen Awareness** — opt-in vision controls, active window info, OCR search, UIA element tree inspection, and desktop control toggles.
 - **Traces & History (`HistoryPage.jsx`)**: 3D DNA/RNA double-helix spline timeline explorer mapping historical sessions, generated files, and trace logs.
-- **Settings (`SettingsPage.jsx`)**: Profile & OS details, workspace path, theme (`dark`/`light`), glow intensity, density, accent color, font family, voice rate/pitch, role-to-model mappings, and Ollama model pulling.
+- **Settings (`SettingsPage.jsx`)**: Profile & OS details, workspace path, theme (`dark`/`light`), visual dual-tone Brand Accent Swatch grid with live preview across UI & animated icons, glow intensity, density, font family, voice rate/pitch, Windows notification defaults, role-to-model mappings, and Ollama model pulling.
 - **Global Shell (`App.jsx`, `Navbar.jsx`, `LogTerminal.jsx`, `SleepClock.jsx`)**:
   - Collapsible left sidebar (`260px` ↔ `72px`) with `Screen Eyes`, `Control`, and `Ask First / Run Direct` toggles plus live connection badge.
   - Single floating top-right **Sleep Mode** button (`32×32px` circle expanding on hover to `Sleep Mode · AOD`).
@@ -243,17 +266,18 @@ Every queued prompt from `server/aria.js` creates an `AgentContext` and executes
 
 ---
 
-## 9 Execution Modes
+## 10 Execution Modes
 
 1. **`reactive`** (`_handleReactive`) — Streams conversational answers token-by-token (`stream:token`) using `MODELS.REACTIVE`.
 2. **`terminal`** (`_handleTerminal`) — Plan → allowlist check → execute (`cmd.exe`) → verify → retry loop (up to 3 attempts) with self-healing hints on errors.
 3. **`complex`** (`_handleComplex`) — Multi-step autonomous coding loop using `MODELS.COMPLEX`, plan-first guard (`plan.md`), `_refinePlan()`, workspace file tools (`list_dir`, `read_file`, `create_file`, `edit_file`, `replace_lines`, `delete_file`, `grep_search`, `run_terminal`), `_selfCorrect()`, and verification via `MODELS.VERIFY`.
 4. **`document`** (`_handleDocument`) — Plans structured report sections, optionally generates diagrams via `generate_image`, writes `temp_topics.json` + `compile_doc.py`, compiles `.docx` via `python-docx` (with `.md` fallback).
 5. **`feature`** (`_handleFeature`) — Executes registered backend plugins via `PluginManager.execute()`.
-6. **`desktop`** (`_handleDesktop`) — Runs the dynamic stage-based `DesktopPipeline` with UIA inspection, confirmation gate for high-risk actions, and adaptive recovery.
-7. **`desktop_tabs`** (`_handleDesktopTabs`) — Reads and reports open tabs only when selected by the router model.
-8. **`notification`** (`_handleWindowsNotification`) — Displays a Windows notification using the message body selected by the router model.
-9. **`subagent`** (`_handleSubagent`) — Fans out multi-part `subTasks` in parallel via `SubagentManager.executeParallel()` and aggregates results into a single response.
+6. **`desktop`** (`_handleDesktop`) — Runs the dynamic stage-based `DesktopPipeline` with URL-aware tab switching, full-page extraction (`extract_page_text`), UIA inspection, confirmation gate for high-risk actions, and adaptive recovery.
+7. **`desktop_tabs`** (`_handleDesktopTabs`) — Reads and reports open browser tabs (`TabReport.js`) when selected by the router model.
+8. **`notification`** (`_handleWindowsNotification`) — Dispatches immediate Windows toast/popup alerts via `AriaNotificationCompanion.exe`, or schedules delayed notifications (`delay_seconds > 0`) via `TriggerManager`.
+9. **`trigger`** (`_handleTrigger`) — Schedules time delays, recurring intervals, or condition watchers (`window_open`, `process_running`, `file_exists`) in `TriggerManager` that wake Aria from sleep and run notifications or pipeline prompts automatically.
+10. **`subagent`** (`_handleSubagent`) — Fans out multi-part `subTasks` in parallel via `SubagentManager.executeParallel()` with user profile context and live open window/tab inspection when requested, then aggregates into one response.
 
 ---
 
@@ -263,8 +287,8 @@ Every queued prompt from `server/aria.js` creates an `AgentContext` and executes
 
 | Role | Default Primary | Seed Fallback Pool (Cloud — NVIDIA NIM) |
 | :--- | :--- | :--- |
-| **`ROUTER`** | `qwen/qwen4-35b-a3b` | `qwen/qwen4-35b-a3b` → `poolside/laguna-xs-2.1` → `nvidia/nemotron-3.5-lightning-30b-a3b` → `thinkingmachines/inkling-2-mini` |
-| **`DESKTOP`** | `thinkingmachines/inkling-2-mini` | `thinkingmachines/inkling-2-mini` → `poolside/laguna-xs-2.1` → `qwen/qwen4-35b-a3b` → `nvidia/nemotron-3.5-lightning-30b-a3b` |
+| **`ROUTER`** | `poolside/laguna-xs-2.1` | `poolside/laguna-xs-2.1` → `qwen/qwen4-35b-a3b` → `nvidia/nemotron-3.5-lightning-30b-a3b` → `thinkingmachines/inkling-2-mini` |
+| **`DESKTOP`** | `poolside/laguna-xs-2.1` | `poolside/laguna-xs-2.1` → `thinkingmachines/inkling-2-mini` → `qwen/qwen4-35b-a3b` → `nvidia/nemotron-3.5-lightning-30b-a3b` |
 | **`REACTIVE`** | `nvidia/nemotron-3.5-lightning-30b-a3b` | `nvidia/nemotron-3.5-lightning-30b-a3b` → `poolside/laguna-xs-2.1` → `qwen/qwen4-35b-a3b` → `thinkingmachines/inkling-2-mini` |
 | **`COMPLEX`** | `qwen/qwen4-35b-a3b` | `qwen/qwen4-35b-a3b` → `poolside/laguna-xs-2.1` → `nvidia/nemotron-3.5-lightning-30b-a3b` → `thinkingmachines/inkling-2-mini` |
 | **`VERIFY`** | `qwen/qwen4-35b-a3b` | `qwen/qwen4-35b-a3b` → `poolside/laguna-xs-2.1` → `nvidia/nemotron-3.5-lightning-30b-a3b` → `thinkingmachines/inkling-2-mini` |
@@ -272,7 +296,7 @@ Every queued prompt from `server/aria.js` creates an `AgentContext` and executes
 | **`VISION`** | `nvidia/nemotron-3.5-super-vl-120b-a12b` | Multi-VLM fallback + 90s safety-screening circuit breaker in `VisionService.js` |
 | **`EMBED`** | `nvidia/nemotron-3.5-embed-1b` | Embeddings helper |
 
-The authenticated NVIDIA `GET /v1/models` catalog is fetched at startup, cached for 10 minutes, and can be manually refreshed from Settings. The catalog displays all IDs returned by the API, while embedding, safety, and other non-chat endpoints are excluded from chat fallback. When the API is unavailable, Settings clearly labels a stale cache or bundled offline catalog. Runtime candidates are ranked by the per-role health score and cooldown, with at most four NVIDIA models attempted per request; locally installed Ollama models remain cross-provider fallbacks. `ROUTER` calls run with `temperature: 0`, `max_tokens: 512`, and a `15s` per-model timeout; `RouterLayer` passes `ctx.signal` and skips retrying when all candidates already returned `null`.
+The authenticated NVIDIA `GET /v1/models` catalog is fetched at startup, cached for 10 minutes, and can be manually refreshed from Settings. The catalog displays all IDs returned by the API, while embedding, safety, and other non-chat endpoints are excluded from chat fallback. When the API is unavailable, Settings clearly labels a stale cache or bundled offline catalog. Runtime candidates are ranked by the per-role health score and cooldown, with at most four NVIDIA models attempted per request; locally installed Ollama models remain cross-provider fallbacks. `ROUTER` calls run with `temperature: 0`, `max_tokens: 1024`, `response_format: { type: 'json_object' }` (auto-falling back per unsupported model), and an `8s` timeout; pure greetings fast-path without waiting on an LLM call.
 
 ### Adaptive Scoring Rules (`server/src/layers/ModelScoreManager.js`)
 
@@ -383,8 +407,8 @@ Scores are tracked per **`provider::role::model`**, bounded to **`0–100`**, pe
 
 ### Key WebSocket Events (`ws://localhost:4200`)
 
-- **Client → Server:** `chat:message`, `chat:stop`, `chat:sync_history`, `ping`, `system:sleep`, `system:wake`, `system:sleep_status`, `telemetry:get_scores`, `telemetry:reset_scores`, `telemetry:prune_retired`, `media:register_session`, `media:cleanup_temp`, `vision:*`, `desktop:*`, `stt:*`, `tts:*`, `workbench:*`, `settings:*`.
-- **Server → Client:** `system:sync`, `system:sleep_state`, `model:scores`, `stream:token`, `input:received`, `context:built`, `router:decided`, `exec:tool_called`, `exec:done`, `reflect:verification_done`, `output:ready`, `log`, `chat:queued`, `vision:*`, `desktop:*`, `stt:*`, `tts:*`, `workbench:*`.
+- **Client → Server:** `chat:message`, `chat:stop`, `chat:sync_history`, `chat:name_session`, `ping`, `system:sleep`, `system:wake`, `system:sleep_status`, `trigger:list`, `trigger:create`, `trigger:cancel`, `telemetry:get_scores`, `telemetry:reset_scores`, `telemetry:prune_retired`, `media:register_session`, `media:cleanup_temp`, `vision:*`, `desktop:*`, `stt:*`, `tts:*`, `workbench:*`, `settings:*`.
+- **Server → Client:** `system:sync`, `system:sleep_state`, `model:scores`, `trigger:list`, `trigger:created`, `trigger:updated`, `trigger:cancelled`, `trigger:fired`, `chat:session_named`, `stream:token`, `input:received`, `context:built`, `router:decided`, `exec:tool_called`, `exec:done`, `reflect:verification_done`, `output:ready`, `log`, `chat:queued`, `vision:*`, `desktop:*`, `stt:*`, `tts:*`, `workbench:*`.
 
 ---
 
@@ -424,8 +448,8 @@ npm.cmd run server:direct
 # Optional: build production bundle
 npm.cmd run build
 
-# Run focused backend safety tests
-npm.cmd test
+# Run the full unit test suite (44 tests across server & UI helpers)
+node --test server/test/*.test.js src/utils/*.test.js
 ```
 
 **Optional media dependency:** `ffmpeg` enables `.m3u8` HLS extraction and Whisper audio decoding. Install `yt-dlp` if you want in-app temp video extraction/download from YouTube or web video pages:
@@ -447,11 +471,21 @@ pip install yt-dlp
 
 ---
 
+## Improvement Plan (Roadmap)
+
+1. **Supervisor-Managed Trigger Scheduling:** Move `TriggerManager` countdowns and condition polling from `aria.js` into `server/supervisor.js` so armed schedules allow the AI/Python worker to exit completely during sleep and respawn only when a trigger fires.
+2. **Optional CDP / Playwright Browser Automation Lane:** Pair UI Automation (`browser_tabs.ps1` / `ui_tree.ps1`) with an optional DevTools Protocol / Playwright attach lane for browsers launched with remote debugging — enabling instant multi-tab URL reads, DOM state checks, and background clicks without foreground cursor hijacking.
+3. **Expanded Deterministic Fast-Path & Non-Blocking Read-Only Lane:** Extend the Router greeting fast-path to common read-only requests (tabs list, trigger status, active model scoreboard, profile facts) so quick voice/chat queries return immediately instead of waiting behind long `DESKTOP` or `COMPLEX` runs.
+4. **Persistent Windows Accessibility Daemon:** Replace per-observation `powershell.exe` + `.NET Add-Type` spawns (`ui_tree.ps1`, `browser_tabs.ps1`, `WindowMonitor.js`) with a single long-lived UIA helper process over `stdin`/`stdout` (matching `whisper_worker.py` and `tts_worker.py`) to eliminate PowerShell startup latency in every desktop stage.
+5. **Frontend Code-Splitting & State Extraction:** Lazy-load heavy views and libraries (`OrbPage.jsx`, `HistoryPage.jsx`, `WorkbenchPage.jsx`, `docx-preview`) with `React.lazy()` and extract WebSocket / sleep / settings state out of `src/App.jsx` into dedicated hooks/contexts to shrink the initial bundle and improve UI responsiveness.
+
+---
+
 ## Architecture Diagrams
 
-Open [aria_data_flow.drawio](./aria_data_flow.drawio) in [draw.io / diagrams.net](https://app.diagrams.net/) or the VS Code Draw.io extension. It contains **4 detailed pages**:
+Open [aria_project_flow.drawio](./aria_project_flow.drawio) for a crisp single-page system overview, or [aria_data_flow.drawio](./aria_data_flow.drawio) in [draw.io / diagrams.net](https://app.diagrams.net/) or the VS Code Draw.io extension. `aria_data_flow.drawio` contains **4 detailed pages**:
 
-1. **System & Supervisor Architecture** — UI views, Supervisor/Worker sleep-wake proxy, 6-stage pipeline, EventBus, AI providers, Voice/Vision/Desktop, Plugins, Temp Media Cache, Workspace & JSON storage.
-2. **Router & 7 Execution Modes** — Pre-router regex + LLM fallback router feeding `reactive`, `terminal`, `complex`, `document`, `feature`, `desktop`, and `subagent`.
+1. **System & Supervisor Architecture** — UI views, Supervisor/Worker sleep-wake proxy, 6-stage pipeline, EventBus, AI providers, Voice/Vision/Desktop, Triggers, Plugins, Temp Media Cache, Workspace & JSON storage.
+2. **Router & 10 Execution Modes** — Greeting fast-path + LLM router feeding `reactive`, `terminal`, `complex`, `document`, `feature`, `desktop`, `desktop_tabs`, `notification`, `trigger`, and `subagent`.
 3. **Model Scoring, Sleep-Wake & Media Cache** — adaptive health score & cooldown state machine, supervisor sleep/wake process lifecycle, and WebSearch `/proxy` + temp video extraction/cleanup flow.
 4. **Desktop Pipeline & Browser Automation** — observation (`browser_tabs.ps1` + `ui_tree.ps1`), HWND/PID-bound target grounding, unique fresh local OCR fallback, one-click-per-observation guardrails, dynamic `DesktopPipeline` with `waitFor` & 5-error stop, high-risk gate, capture retention, and 4-tier dynamic Windows app resolution.

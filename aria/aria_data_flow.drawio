@@ -1,0 +1,434 @@
+<mxfile host="app.diagrams.net" modified="2026-12-19T22:40:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="aria-system-flow" name="1. System &amp; Supervisor Architecture">
+    <mxGraphModel dx="1520" dy="920" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1680" pageHeight="1060" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title Banner -->
+        <mxCell id="t1_banner" value="&lt;b&gt;ARIA v2 — Full System, Supervisor &amp; 6-Stage Pipeline Architecture&lt;/b&gt;&lt;br&gt;React 19 + Vite (:5173)  &lt;-&gt;  Supervisor Proxy (:4200)  &lt;-&gt;  Aria Worker (:4201, exits on sleep)  &lt;-&gt;  NVIDIA NIM / Ollama" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=15;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="340" y="10" width="1000" height="44" as="geometry" />
+        </mxCell>
+
+        <!-- TIER 1: FRONTEND UI -->
+        <mxCell id="t1_fe_grp" value="&lt;b&gt;TIER 1: FRONTEND UI (React 19 + Vite — http://localhost:5173)  |  Collapsible Navbar (260px/72px)  |  Floating Sleep Capsule  |  LogTerminal Drawer (Filter Strip)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#F0F9FF;strokeColor=#0284C7;strokeWidth=2;fontColor=#0369A1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="64" width="1600" height="132" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_orb" value="&lt;b&gt;OrbPage.jsx&lt;/b&gt;&lt;br&gt;3D GLSL Orb + 2200 Stars&lt;br&gt;Dust Band + 22 Nebulae + Orbits&lt;br&gt;ResizeObserver + Capsule Dock" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#38BDF8;fontColor=#0F172A;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="106" width="240" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_chat" value="&lt;b&gt;ChatPage.jsx&lt;/b&gt;&lt;br&gt;Multi-Session Chat &amp; Trace&lt;br&gt;DOCX Preview + Media Cards&lt;br&gt;Policy Tags (#ask / #direct)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#38BDF8;fontColor=#0F172A;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="320" y="106" width="235" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_wb" value="&lt;b&gt;WorkbenchPage.jsx&lt;/b&gt;&lt;br&gt;Segmented Rail: Memory | Plugins&lt;br&gt;(Temp Video + Safe Img) | Telemetry&lt;br&gt;(Scoreboard) | Logs | Screen" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#38BDF8;fontColor=#0F172A;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="575" y="106" width="275" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_hist" value="&lt;b&gt;HistoryPage.jsx&lt;/b&gt;&lt;br&gt;3D DNA / RNA Spline Explorer&lt;br&gt;Session Assets &amp; Trace Viewer&lt;br&gt;Non-clipped Focused Cards" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#38BDF8;fontColor=#0F172A;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="870" y="106" width="235" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_set" value="&lt;b&gt;SettingsPage.jsx&lt;/b&gt;&lt;br&gt;Profile, Workspace, Themes&lt;br&gt;Glow/Density/Font/Voice&lt;br&gt;Model Mappings + Ollama Pull" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#38BDF8;fontColor=#0F172A;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1125" y="106" width="235" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_sleep" value="&lt;b&gt;SleepClock.jsx (AOD)&lt;/b&gt;&lt;br&gt;Nothing OS Clock Screen&lt;br&gt;Calendar, Weather, Battery&lt;br&gt;Expanding Wake Capsule (ESC)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAF5FF;strokeColor=#9333EA;strokeWidth=1.5;fontColor=#4C1D95;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="106" width="240" height="72" as="geometry" />
+        </mxCell>
+
+        <!-- TIER 2: SUPERVISOR & WORKER TRANSPORT -->
+        <mxCell id="t1_sup" value="&lt;b&gt;server/supervisor.js (Port 4200 — Always-On Proxy)&lt;/b&gt;&lt;br&gt;~55 MB RAM, 0% CPU when idle | Zero AI/Python imports&lt;br&gt;Routes: GET /__supervisor/status | POST /__supervisor/sleep|wake&lt;br&gt;Proxies all HTTP (incl. Range 206) &amp; WS upgrades to :4201" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#7C3AED;strokeWidth=2;fontColor=#4C1D95;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="60" y="232" width="470" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_aria" value="&lt;b&gt;server/aria.js (Internal Port 4201 — Exits on Sleep)&lt;/b&gt;&lt;br&gt;Custom Zero-Dep WebSocket + HTTP Server&lt;br&gt;Routes: /workspace/* | /vision-temp/* | /proxy (SSRF/MIME)&lt;br&gt;/api/media/* | /__internal/health|shutdown (loopback)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontColor=#065F46;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="585" y="232" width="490" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_queue" value="&lt;b&gt;Prompt Queue &amp; Smart Vision Gating&lt;/b&gt;&lt;br&gt;drainingQueue + currentRunId single-flight lock&lt;br&gt;AgentContext created BEFORE vision (stop cancels all)&lt;br&gt;classifyVisionMode(): none | ocr_only | full" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontColor=#065F46;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="1130" y="232" width="490" height="86" as="geometry" />
+        </mxCell>
+
+        <!-- TIER 3: 6-STAGE PIPELINE -->
+        <mxCell id="t1_pipe_grp" value="&lt;b&gt;TIER 2: 6-STAGE AGENT PIPELINE (server/src/core/Pipeline.js)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#EEF2FF;strokeColor=#4F46E5;strokeWidth=2;fontColor=#3730A3;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="362" width="1600" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_s1" value="&lt;b&gt;1. InputParser&lt;/b&gt;&lt;br&gt;Built-ins (/models, /profile,&lt;br&gt;/clear, /run, /workspace, exit)&lt;br&gt;or sets enrichedPrompt" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6366F1;strokeWidth=1.5;fontColor=#1E1B4B;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="65" y="408" width="225" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_s2" value="&lt;b&gt;2. ContextManager&lt;/b&gt;&lt;br&gt;Loads memory &amp; user_data&lt;br&gt;Scores top relevant history&lt;br&gt;Cached workspace snapshot" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6366F1;strokeWidth=1.5;fontColor=#1E1B4B;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="325" y="408" width="225" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_s3" value="&lt;b&gt;3. RouterLayer&lt;/b&gt;&lt;br&gt;0ms regex pre-router (incl.&lt;br&gt;desktop/tab/app/URL/media)&lt;br&gt;or LLM JSON (ROUTER role)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6366F1;strokeWidth=1.5;fontColor=#1E1B4B;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="585" y="408" width="225" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_s4" value="&lt;b&gt;4. ExecutionLayer&lt;/b&gt;&lt;br&gt;7 modes: reactive | terminal&lt;br&gt;complex | document | feature&lt;br&gt;desktop | subagent" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6366F1;strokeWidth=1.5;fontColor=#1E1B4B;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="845" y="408" width="230" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_s5" value="&lt;b&gt;5. ReflectionLayer&lt;/b&gt;&lt;br&gt;Saves execution_trace.json&lt;br&gt;Appends memory.json&lt;br&gt;Async profile fact extraction" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6366F1;strokeWidth=1.5;fontColor=#1E1B4B;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="408" width="230" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_s6" value="&lt;b&gt;6. OutputLayer&lt;/b&gt;&lt;br&gt;Emits output:ready&lt;br&gt;Hosts unified fallback engine&lt;br&gt;&amp; ModelScoreManager hook" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#6366F1;strokeWidth=1.5;fontColor=#1E1B4B;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="1375" y="408" width="240" height="92" as="geometry" />
+        </mxCell>
+
+        <!-- TIER 4: SUBSYSTEMS -->
+        <mxCell id="t1_bus" value="&lt;b&gt;EventBus &amp; Logger&lt;/b&gt;&lt;br&gt;bus.on('*') -&gt; broadcastWs()&lt;br&gt;Streams: tokens, logs, stages,&lt;br&gt;model:scores, sleep_state" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontColor=#78350F;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="40" y="575" width="275" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_score" value="&lt;b&gt;ModelScoreManager + Fallback&lt;/b&gt;&lt;br&gt;Scores (provider, role, model) 0–100&lt;br&gt;Penalties + cooldowns + recovery&lt;br&gt;Cross-provider cloud &lt;-&gt; local" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2;fontColor=#7C2D12;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="345" y="575" width="295" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_voice" value="&lt;b&gt;Voice Workers (Killed on Sleep)&lt;/b&gt;&lt;br&gt;STT: faster-whisper (small.en, cpu/int8)&lt;br&gt;beam_size=1, timeout auto-restart&lt;br&gt;TTS: edge-tts (en-US-AvaNeural)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFEFF;strokeColor=#0891B2;strokeWidth=2;fontColor=#164E63;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="670" y="575" width="305" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_vision" value="&lt;b&gt;Visual Perception (Opt-In)&lt;/b&gt;&lt;br&gt;Separate local/cloud OCR + VLM permissions&lt;br&gt;Temp capture TTL/count pruning; optional workspace retention&lt;br&gt;Sensitive-window block + VisionCache + VLM circuit breaker" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFEFF;strokeColor=#0891B2;strokeWidth=2;fontColor=#164E63;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1005" y="575" width="295" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_desk" value="&lt;b&gt;Desktop Automation&lt;/b&gt;&lt;br&gt;Staged pipeline + fresh unique UIA/OCR targets&lt;br&gt;Foreground HWND/PID re-check before mouse input&lt;br&gt;Risk confirmation + private-tab-aware browser control" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#7C3AED;strokeWidth=2;fontColor=#4C1D95;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="1330" y="575" width="310" height="106" as="geometry" />
+        </mxCell>
+
+        <!-- TIER 5: PROVIDERS, PLUGINS, MEDIA, STORAGE -->
+        <mxCell id="t1_nv" value="&lt;b&gt;NVIDIA NIM Cloud API (Primary)&lt;/b&gt;&lt;br&gt;ROUTER/DESKTOP/VISION_FB: poolside/laguna-xs-2.1&lt;br&gt;REACTIVE: nemotron-3.5-lightning-30b-a3b&lt;br&gt;COMPLEX/VERIFY: qwen/qwen4-35b-a3b (4th: inkling-2-mini)&lt;br&gt;Images: flux-3-image-klein -&gt; flux.2-klein-4b" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2;fontColor=#7C2D12;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="736" width="365" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_ollama" value="&lt;b&gt;Local Ollama (127.0.0.1:11434)&lt;/b&gt;&lt;br&gt;Automatic cross-provider fallback&lt;br&gt;Dynamic discovery via /api/tags&lt;br&gt;Leapfrogs cooling-down cloud models&lt;br&gt;Pullable via Settings / ollama_pull" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=1.8;fontColor=#7F1D1D;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="435" y="736" width="290" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_plug" value="&lt;b&gt;PluginManager (7 Registered Plugins)&lt;/b&gt;&lt;br&gt;websearch (DDG + Bing Images + VQD vids)&lt;br&gt;generate_image | file_reader | run_command&lt;br&gt;install | timer | ollama_pull&lt;br&gt;+ Workspace file/terminal tools" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#7C3AED;strokeWidth=1.8;fontColor=#4C1D95;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="755" y="736" width="305" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_media" value="&lt;b&gt;TempMediaService (Ephemeral)&lt;/b&gt;&lt;br&gt;os.tmpdir()/aria-media-cache/&lt;session&gt;&lt;br&gt;Direct HTTP + ffmpeg HLS + optional yt-dlp&lt;br&gt;Range 206 seek + ?download=1 attachment&lt;br&gt;Auto-delete: tab switch/unload/close/TTL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=1.8;fontColor=#065F46;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="736" width="280" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="t1_store" value="&lt;b&gt;Workspace &amp; JSON Persistence&lt;/b&gt;&lt;br&gt;AriaWorkspace (docx, images, plan.md)&lt;br&gt;server/memory.json (last 50 turns)&lt;br&gt;server/user_data.json | execution_trace.json&lt;br&gt;server/.aria-model-scores.json | .env" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#475569;strokeWidth=2;fontColor=#1E293B;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1400" y="736" width="240" height="114" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="e1_fe_sup" value="HTTP + WS :4200" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#0284C7;strokeWidth=2;startArrow=classic;endArrow=classic;fontSize=10;fontColor=#0369A1;" edge="1" parent="1" source="t1_fe_grp" target="t1_sup">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1_sup_aria" value="Proxy :4201 + IPC" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7C3AED;strokeWidth=2;startArrow=classic;endArrow=classic;fontSize=10;fontColor=#4C1D95;" edge="1" parent="1" source="t1_sup" target="t1_aria">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1_aria_q" value="chat:message" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#059669;strokeWidth=2;fontSize=10;fontColor=#065F46;" edge="1" parent="1" source="t1_aria" target="t1_queue">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1_q_s1" value="pipeline.run(ctx)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#4F46E5;strokeWidth=2;fontSize=10;fontColor=#3730A3;" edge="1" parent="1" source="t1_queue" target="t1_s1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1375" y="340" />
+              <mxPoint x="177" y="340" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1_12" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#4F46E5;strokeWidth=2;" edge="1" parent="1" source="t1_s1" target="t1_s2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e1_23" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#4F46E5;strokeWidth=2;" edge="1" parent="1" source="t1_s2" target="t1_s3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e1_34" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#4F46E5;strokeWidth=2;" edge="1" parent="1" source="t1_s3" target="t1_s4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e1_45" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#4F46E5;strokeWidth=2;" edge="1" parent="1" source="t1_s4" target="t1_s5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e1_56" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#4F46E5;strokeWidth=2;" edge="1" parent="1" source="t1_s5" target="t1_s6"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e1_pipe_bus" value="emit()" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#D97706;strokeWidth=1.8;dashed=1;fontSize=10;" edge="1" parent="1" source="t1_pipe_grp" target="t1_bus">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1_bus_aria" value="WS broadcast" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#D97706;strokeWidth=1.8;dashed=1;fontSize=10;" edge="1" parent="1" source="t1_bus" target="t1_aria">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="20" y="628" />
+              <mxPoint x="20" y="214" />
+              <mxPoint x="830" y="214" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1_s3_sc" value="rank &amp; call" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#EA580C;strokeWidth=1.5;fontSize=9;" edge="1" parent="1" source="t1_s3" target="t1_score">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1_s6_sc" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#EA580C;strokeWidth=1.5;dashed=1;" edge="1" parent="1" source="t1_s6" target="t1_score">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1495" y="544" />
+              <mxPoint x="492" y="544" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1_sc_nv" value="Primary" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#EA580C;strokeWidth=2;fontSize=9.5;" edge="1" parent="1" source="t1_score" target="t1_nv"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e1_sc_ol" value="Fallback" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#DC2626;strokeWidth=1.8;dashed=1;fontSize=9.5;" edge="1" parent="1" source="t1_score" target="t1_ollama"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e1_s4_plug" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#7C3AED;strokeWidth=1.8;" edge="1" parent="1" source="t1_s4" target="t1_plug">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="985" y="555" />
+              <mxPoint x="985" y="715" />
+              <mxPoint x="908" y="715" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1_s4_desk" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#7C3AED;strokeWidth=1.8;" edge="1" parent="1" source="t1_s4" target="t1_desk">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1020" y="535" />
+              <mxPoint x="1485" y="535" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1_aria_media" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#059669;strokeWidth=1.5;dashed=1;" edge="1" parent="1" source="t1_plug" target="t1_media"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e1_s5_store" value="persist" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#475569;strokeWidth=2;fontSize=9.5;" edge="1" parent="1" source="t1_s5" target="t1_store">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1225" y="550" />
+              <mxPoint x="1655" y="550" />
+              <mxPoint x="1655" y="793" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t1_legend" value="&lt;b&gt;Sleep State Note:&lt;/b&gt; Clicking Sleep stops aria.js, faster-whisper STT, edge-tts TTS, Vision capture &amp; temp media (workerPid = null, 0% worker load). Only supervisor.js (:4200) stays idle to handle Wake Aria." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#94A3B8;fontColor=#334155;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="40" y="886" width="1600" height="44" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="aria-execution-modes" name="2. Router &amp; 10 Execution Modes">
+    <mxGraphModel dx="1520" dy="920" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1720" pageHeight="980" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="t2_title" value="&lt;b&gt;ARIA v2 — RouterLayer Classification &amp; All 10 ExecutionLayer Modes&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=15;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="540" y="16" width="640" height="32" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t2_in" value="&lt;b&gt;Enriched Prompt + Context&lt;/b&gt;&lt;br&gt;(History + Workspace Snapshot + User Profile + optional visualContext + executionPolicy)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0F9FF;strokeColor=#0284C7;strokeWidth=2;fontColor=#0369A1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="570" y="66" width="580" height="58" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t2_pre" value="&lt;b&gt;Fast-Path + Vision Gate (Zero-Latency JS)&lt;/b&gt;&lt;br&gt;1. Pure greetings -&gt; immediate reactive (&lt;1ms)&lt;br&gt;2. Smart Vision Gate skips OCR/VLM on greetings, tab cmds &amp; timers/notifications&lt;br&gt;3. Slash commands handled directly by InputParser" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontColor=#065F46;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="150" y="168" width="610" height="92" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t2_llm" value="&lt;b&gt;LLM Router (executeModelWithFallback, role=ROUTER, validateJson=true, 8s timeout)&lt;/b&gt;&lt;br&gt;Health-ranked: poolside/laguna-xs-2.1 -&gt; qwen4-35b-a3b -&gt; lightning-30b -&gt; inkling-2-mini -&gt; Ollama&lt;br&gt;response_format=json_object | JSON: { target_model, complexity, intent, confidence, feature_metadata, sub_tasks }&lt;br&gt;Passes ctx.signal | No blind retry when all candidates returned null" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF2FF;strokeColor=#4F46E5;strokeWidth=2;fontColor=#3730A3;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="910" y="168" width="660" height="92" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t2_dec" value="&lt;b&gt;ctx.routeDecision&lt;/b&gt;&lt;br&gt;Selects 1 of 10 Modes" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontColor=#78350F;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="735" y="302" width="250" height="84" as="geometry" />
+        </mxCell>
+
+        <!-- 7 Modes -->
+        <mxCell id="m1" value="&lt;b&gt;1. REACTIVE&lt;/b&gt;&lt;br&gt;_handleReactive()&lt;br&gt;&lt;br&gt;Role: REACTIVE&lt;br&gt;callOllamaStream()&lt;br&gt;(NIM SSE + chunk&lt;br&gt;fallback + Ollama)&lt;br&gt;&lt;br&gt;Real-time token stream&lt;br&gt;Q&amp;A &amp; conversation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=2;fontColor=#0F172A;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="35" y="438" width="215" height="238" as="geometry" />
+        </mxCell>
+        <mxCell id="m2" value="&lt;b&gt;2. TERMINAL&lt;/b&gt;&lt;br&gt;_handleTerminal()&lt;br&gt;&lt;br&gt;Windows cmd.exe loop&lt;br&gt;(up to 3 retries):&lt;br&gt;1. Plan cmd (COMPLEX)&lt;br&gt;2. Allowlist check&lt;br&gt;3. runTerminal()&lt;br&gt;4. Verify (REACTIVE)&lt;br&gt;5. Self-heal on error" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#059669;strokeWidth=2;fontColor=#0F172A;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="272" y="438" width="215" height="238" as="geometry" />
+        </mxCell>
+        <mxCell id="m3" value="&lt;b&gt;3. COMPLEX&lt;/b&gt;&lt;br&gt;_handleComplex()&lt;br&gt;&lt;br&gt;Role: COMPLEX&lt;br&gt;30-step JSON tool loop:&lt;br&gt;- Plan Guard (plan.md)&lt;br&gt;- _refinePlan(signal)&lt;br&gt;- File/Grep/Term tools&lt;br&gt;- _selfCorrect(signal)&lt;br&gt;- Verify (VERIFY role)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=2;fontColor=#0F172A;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="509" y="438" width="218" height="238" as="geometry" />
+        </mxCell>
+        <mxCell id="m4" value="&lt;b&gt;4. DOCUMENT&lt;/b&gt;&lt;br&gt;_handleDocument()&lt;br&gt;&lt;br&gt;1. Plan title &amp; sections&lt;br&gt;2. Generate section body&lt;br&gt;+ image prompts&lt;br&gt;3. Write temp_topics.json&lt;br&gt;+ compile_doc.py&lt;br&gt;4. python-docx + FLUX&lt;br&gt;5. Save docx/*.docx" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#EA580C;strokeWidth=2;fontColor=#0F172A;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="749" y="438" width="218" height="238" as="geometry" />
+        </mxCell>
+        <mxCell id="m5" value="&lt;b&gt;5. FEATURE&lt;/b&gt;&lt;br&gt;_handleFeature()&lt;br&gt;&lt;br&gt;PluginManager.execute()&lt;br&gt;- websearch (DDG+Bing)&lt;br&gt;- generate_image (FLUX)&lt;br&gt;- file_reader&lt;br&gt;- run_command&lt;br&gt;- install | timer&lt;br&gt;- ollama_pull" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DB2777;strokeWidth=2;fontColor=#0F172A;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="989" y="438" width="215" height="238" as="geometry" />
+        </mxCell>
+        <mxCell id="m6" value="&lt;b&gt;6. DESKTOP &amp;amp; TABS&lt;/b&gt;&lt;br&gt;_handleDesktop() / Tabs()&lt;br&gt;&lt;br&gt;DesktopPipeline.run():&lt;br&gt;- URL-aware Tab Reuse&lt;br&gt;- extract_page_text + Solver&lt;br&gt;- WaitFor + HWND Pin&lt;br&gt;- High-risk approval&lt;br&gt;- 5-error hard stop" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAF5FF;strokeColor=#9333EA;strokeWidth=2.5;fontColor=#4C1D95;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1226" y="438" width="225" height="238" as="geometry" />
+        </mxCell>
+        <mxCell id="m7" value="&lt;b&gt;7. NOTIFY, TRIGGER &amp;amp; SUBAGENT&lt;/b&gt;&lt;br&gt;_handleWindowsNotification()&lt;br&gt;_handleTrigger() / Subagent()&lt;br&gt;&lt;br&gt;- Companion Toast / Popup&lt;br&gt;- Delay / Interval / Condition&lt;br&gt;  Wake Triggers (.aria-triggers)&lt;br&gt;- Parallel SubagentManager&lt;br&gt;  with Live Desktop/Profile" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4F46E5;strokeWidth=2;fontColor=#0F172A;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1473" y="438" width="212" height="238" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t2_post" value="&lt;b&gt;ReflectionLayer -&gt; OutputLayer&lt;/b&gt;&lt;br&gt;1. Write execution_trace.json   |   2. Append memory.json   |   3. Async _extractProfile() -&gt; user_data.json   |   4. Flush ModelScoreManager   |   5. Emit output:ready" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#475569;strokeWidth=2;fontColor=#0F172A;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="220" y="742" width="1280" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="t2_status" value="&lt;b&gt;Latest Architecture Updates:&lt;/b&gt; (1) 10 execution modes incl. DESKTOP_TABS, NOTIFICATION, TRIGGER &amp; SUBAGENT  |  (2) JSON response_format + live ModelScoreManager cooldowns  |  (3) URL-aware tab reuse (SelectionItemPatternUrlProbe)  |  (4) Full-page text extraction + one-pass Solver + Paused Edge-TTS" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=1.5;fontColor=#065F46;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="140" y="846" width="1440" height="54" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e2_a" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#059669;strokeWidth=2;" edge="1" parent="1" source="t2_in" target="t2_pre"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_b" value="no match" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#4F46E5;strokeWidth=2;dashed=1;fontSize=10;" edge="1" parent="1" source="t2_pre" target="t2_llm"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_c" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#059669;strokeWidth=1.5;" edge="1" parent="1" source="t2_pre" target="t2_dec"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_d" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#4F46E5;strokeWidth=1.5;" edge="1" parent="1" source="t2_llm" target="t2_dec"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_m1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0284C7;strokeWidth=1.5;" edge="1" parent="1" source="t2_dec" target="m1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_m2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#059669;strokeWidth=1.5;" edge="1" parent="1" source="t2_dec" target="m2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_m3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#7C3AED;strokeWidth=1.5;" edge="1" parent="1" source="t2_dec" target="m3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_m4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#EA580C;strokeWidth=1.5;" edge="1" parent="1" source="t2_dec" target="m4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_m5" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#DB2777;strokeWidth=1.5;" edge="1" parent="1" source="t2_dec" target="m5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_m6" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#9333EA;strokeWidth=2;" edge="1" parent="1" source="t2_dec" target="m6"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_m7" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#4F46E5;strokeWidth=1.5;" edge="1" parent="1" source="t2_dec" target="m7"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_p1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#475569;strokeWidth=1.4;" edge="1" parent="1" source="m1" target="t2_post"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_p2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#475569;strokeWidth=1.4;" edge="1" parent="1" source="m2" target="t2_post"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_p3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#475569;strokeWidth=1.4;" edge="1" parent="1" source="m3" target="t2_post"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_p4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#475569;strokeWidth=1.4;" edge="1" parent="1" source="m4" target="t2_post"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_p5" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#475569;strokeWidth=1.4;" edge="1" parent="1" source="m5" target="t2_post"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_p6" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#475569;strokeWidth=1.4;" edge="1" parent="1" source="m6" target="t2_post"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2_p7" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#475569;strokeWidth=1.4;" edge="1" parent="1" source="m7" target="t2_post"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="aria-resilience-media" name="3. Model Scoring, Sleep-Wake &amp; Media Cache">
+    <mxGraphModel dx="1520" dy="920" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1680" pageHeight="980" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="t3_title" value="&lt;b&gt;ARIA v2 — Adaptive Model Scoring, True Sleep/Wake Supervisor &amp; Temp Media Pipeline&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=15;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="420" y="16" width="840" height="32" as="geometry" />
+        </mxCell>
+
+        <!-- COLUMN 1: MODEL SCORING -->
+        <mxCell id="c1_grp" value="&lt;b&gt;A. Model Health Scoreboard (ModelScoreManager.js)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2;fontColor=#7C2D12;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="68" width="500" height="860" as="geometry" />
+        </mxCell>
+        <mxCell id="c1_1" value="&lt;b&gt;buildFallbackCandidates(model, role)&lt;/b&gt;&lt;br&gt;Collects primary + role pool + local Ollama tags" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#EA580C;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="80" y="120" width="420" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="c1_2" value="&lt;b&gt;rankCandidates(candidates, role)&lt;/b&gt;&lt;br&gt;1. Healthy preferred-provider (desc effectiveScore - latency)&lt;br&gt;2. Healthy fallback-provider (e.g. Ollama)&lt;br&gt;3. Cooling-down models LAST (never removed)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#EA580C;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="80" y="218" width="420" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="c1_3" value="&lt;b&gt;executeModelWithFallback() Attempt&lt;/b&gt;&lt;br&gt;Measures latencyMs, validates JSON if required,&lt;br&gt;short-circuits provider on networkDown" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="80" y="340" width="420" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="c1_ok" value="&lt;b&gt;Success&lt;/b&gt;&lt;br&gt;+5 score (+2 if &lt;3s, cap 100)&lt;br&gt;Reset consecFail = 0&lt;br&gt;Clear cooldownUntil&lt;br&gt;Update EMA + recentOutcomes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=1.5;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="454" width="195" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="c1_fail" value="&lt;b&gt;Failure Classifier&lt;/b&gt;&lt;br&gt;Abort/Net/Safety: 0 pen.&lt;br&gt;Invalid JSON: -8 (60s)&lt;br&gt;Timeout: -10 (45s-6m)&lt;br&gt;429/5xx: -12 (1-10m)&lt;br&gt;404/410/DEGRADED: -35 (30m)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=1.5;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="305" y="454" width="195" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="c1_rec" value="&lt;b&gt;Recovery, Win-Rate Blend &amp; Pool Sync&lt;/b&gt;&lt;br&gt;After cooldown: +4 pts/5m toward true pool tierIndex base&lt;br&gt;Blend 65% score + 35% winRate when totalCalls &gt;= 4" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#EA580C;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="618" width="420" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="c1_persist" value="&lt;b&gt;Persist &amp; Live Broadcast&lt;/b&gt;&lt;br&gt;Debounced write -&gt; server/.aria-model-scores.json (7d TTL)&lt;br&gt;TelemetryTab shows Score, Win %, W/F/JSON, RTT, Status&lt;br&gt;WS: telemetry:reset_scores | telemetry:prune_retired" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#475569;strokeWidth=1.5;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="728" width="420" height="86" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ec1_1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#EA580C;strokeWidth=1.8;" edge="1" parent="1" source="c1_1" target="c1_2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec1_2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#EA580C;strokeWidth=1.8;" edge="1" parent="1" source="c1_2" target="c1_3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec1_ok" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#059669;strokeWidth=1.8;" edge="1" parent="1" source="c1_3" target="c1_ok"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec1_f" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#DC2626;strokeWidth=1.8;" edge="1" parent="1" source="c1_3" target="c1_fail"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec1_r1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#EA580C;strokeWidth=1.5;" edge="1" parent="1" source="c1_ok" target="c1_rec"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec1_r2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#EA580C;strokeWidth=1.5;" edge="1" parent="1" source="c1_fail" target="c1_rec"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec1_p" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#475569;strokeWidth=1.8;" edge="1" parent="1" source="c1_rec" target="c1_persist"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- COLUMN 2: SLEEP/WAKE SUPERVISOR -->
+        <mxCell id="c2_grp" value="&lt;b&gt;B. True Sleep / Wake Lifecycle (server/supervisor.js)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fillColor=#FAF5FF;strokeColor=#7C3AED;strokeWidth=2;fontColor=#4C1D95;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="585" y="68" width="510" height="860" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_1" value="&lt;b&gt;Awake State&lt;/b&gt;&lt;br&gt;supervisor.js (:4200) proxies HTTP + WS&lt;br&gt;to aria.js (:4201) + Whisper + TTS + Vision" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=1.8;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="625" y="120" width="430" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_2" value="&lt;b&gt;Sleep Trigger&lt;/b&gt;&lt;br&gt;Floating moon capsule click OR&lt;br&gt;UI 5m idle (aria_sleep_timeout_ms) OR&lt;br&gt;Worker 10m ARIA_IDLE_SLEEP_MS" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="625" y="232" width="430" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_3" value="&lt;b&gt;Graceful Worker Shutdown&lt;/b&gt;&lt;br&gt;WS system:sleep + POST /__supervisor/sleep&lt;br&gt;1. Broadcast sleep_state (processStopped:true)&lt;br&gt;2. Stop STT, TTS, Vision &amp; wipe temp media&lt;br&gt;3. Flush scores -&gt; process.exit(0) (kill fallback 3.5s)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="625" y="352" width="430" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_4" value="&lt;b&gt;Sleeping State (0% Worker Load)&lt;/b&gt;&lt;br&gt;aria.js: EXITED (workerPid = null)&lt;br&gt;Whisper STT / Edge TTS: EXITED&lt;br&gt;supervisor.js: ~55 MB idle listening on :4200&lt;br&gt;UI shows SleepClock AOD overlay" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#9333EA;strokeWidth=2;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="625" y="492" width="430" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_5" value="&lt;b&gt;Wake Trigger&lt;/b&gt;&lt;br&gt;Click Wake Aria capsule OR press Escape&lt;br&gt;UI sends POST /__supervisor/wake" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="625" y="630" width="430" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="c2_6" value="&lt;b&gt;Respawn &amp; Auto-Reconnect&lt;/b&gt;&lt;br&gt;spawn(node server/aria.js, ARIA_PORT=4201)&lt;br&gt;Poll GET /__internal/health until 200 (~270ms)&lt;br&gt;UI fires system:reconnect_ws -&gt; syncs history &amp; scores&lt;br&gt;STT/TTS warm up asynchronously" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=1.8;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="625" y="738" width="430" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ec2_1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#7C3AED;strokeWidth=1.8;" edge="1" parent="1" source="c2_1" target="c2_2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec2_2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#7C3AED;strokeWidth=1.8;" edge="1" parent="1" source="c2_2" target="c2_3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec2_3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#D97706;strokeWidth=1.8;" edge="1" parent="1" source="c2_3" target="c2_4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec2_4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#7C3AED;strokeWidth=1.8;" edge="1" parent="1" source="c2_4" target="c2_5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec2_5" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#059669;strokeWidth=1.8;" edge="1" parent="1" source="c2_5" target="c2_6"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- COLUMN 3: WEBSEARCH & TEMP MEDIA -->
+        <mxCell id="c3_grp" value="&lt;b&gt;C. WebSearch, Proxy &amp; Temp Video Cache&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontColor=#065F46;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1140" y="68" width="500" height="860" as="geometry" />
+        </mxCell>
+        <mxCell id="c3_1" value="&lt;b&gt;WebSearch.js (Parallel Scrapers)&lt;/b&gt;&lt;br&gt;- DuckDuckGo HTML web links (paired snippets)&lt;br&gt;- Bing Images (fallback: DDG i.js)&lt;br&gt;- DuckDuckGo VQD JSON videos (v.js)&lt;br&gt;Returns success:false if 0 results" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#059669;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="120" width="420" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="c3_2" value="&lt;b&gt;Hardened /proxy?url=...&lt;/b&gt;&lt;br&gt;Blocks private/localhost SSRF (403)&lt;br&gt;Referer retry on 401/403 | 8s timeout&lt;br&gt;Rejects non-image (502) &amp; TIFF/HEIC/JXL (415)&lt;br&gt;SafeSearchImageCard: primary -&gt; thumb -&gt; fallback" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="246" width="420" height="94" as="geometry" />
+        </mxCell>
+        <mxCell id="c3_3" value="&lt;b&gt;POST /api/media/extract&lt;/b&gt;&lt;br&gt;1. Direct .mp4/.webm/.mov -&gt; HTTP stream&lt;br&gt;2. HLS .m3u8 -&gt; ffmpeg copy (max 180s)&lt;br&gt;3. Web page URL -&gt; yt-dlp (if installed)&lt;br&gt;Else returns clear yt_dlp_missing hint" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="376" width="420" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="c3_4" value="&lt;b&gt;Temp Storage (TempMediaService.js)&lt;/b&gt;&lt;br&gt;os.tmpdir()/aria-media-cache/&lt;sessionId&gt;/&lt;id&gt;.ext&lt;br&gt;180 MB max size | 15-min safety TTL sweep&lt;br&gt;Never pollutes AriaWorkspace or repo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#059669;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="510" width="420" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="c3_5" value="&lt;b&gt;Serve &amp; Download&lt;/b&gt;&lt;br&gt;GET /api/media/temp/:sessionId/:id&lt;br&gt;- HTTP Range 206 Partial Content (HTML5 &lt;video&gt;)&lt;br&gt;- ?download=1 -&gt; Content-Disposition: attachment" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0F9FF;strokeColor=#0284C7;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="632" width="420" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="c3_6" value="&lt;b&gt;Instant Auto-Cleanup Triggers&lt;/b&gt;&lt;br&gt;- Switch Workbench tab (unmount)&lt;br&gt;- Change plugin / Clear console / New search&lt;br&gt;- Close/reload tab (navigator.sendBeacon)&lt;br&gt;- WS disconnect / Server sleep / 15m TTL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=1.5;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="748" width="420" height="92" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ec3_1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#059669;strokeWidth=1.8;" edge="1" parent="1" source="c3_1" target="c3_2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec3_2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#D97706;strokeWidth=1.8;" edge="1" parent="1" source="c3_2" target="c3_3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec3_3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#059669;strokeWidth=1.8;" edge="1" parent="1" source="c3_3" target="c3_4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec3_4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0284C7;strokeWidth=1.8;" edge="1" parent="1" source="c3_4" target="c3_5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ec3_5" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#DC2626;strokeWidth=1.8;" edge="1" parent="1" source="c3_5" target="c3_6"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="aria-desktop-pipeline" name="4. Desktop Pipeline &amp; Browser Automation">
+    <mxGraphModel dx="1520" dy="920" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1640" pageHeight="920" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="t4_title" value="&lt;b&gt;ARIA v2 — Dynamic Stage-Based Desktop &amp; Browser Automation Pipeline&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=15;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="480" y="16" width="680" height="32" as="geometry" />
+        </mxCell>
+
+        <!-- Step 1: Observe -->
+        <mxCell id="d_obs_grp" value="&lt;b&gt;1. Live Observation — DesktopActionPlanner.gatherObservation()&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fillColor=#F0F9FF;strokeColor=#0284C7;strokeWidth=2;fontColor=#0369A1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="70" width="1560" height="142" as="geometry" />
+        </mxCell>
+        <mxCell id="d_tabs" value="&lt;b&gt;browser_tabs.ps1&lt;/b&gt;&lt;br&gt;UIA SelectionItemPattern + URL probe&lt;br&gt;(Get-WindowAddressUrl) across Brave, Chrome,&lt;br&gt;Edge, Firefox, Opera (normal + private)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#38BDF8;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="70" y="114" width="350" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="d_tree" value="&lt;b&gt;ui_tree.ps1&lt;/b&gt;&lt;br&gt;Returns foreground HWND + process ID&lt;br&gt;Splits chrome/page UIA controls + pageUrl&lt;br&gt;Enabled state + bounds for live target matching" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#38BDF8;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="455" y="114" width="350" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="d_win" value="&lt;b&gt;WindowMonitor + OCR/Vision&lt;/b&gt;&lt;br&gt;Base64 PowerShell window identity/bounds (1.5s cache)&lt;br&gt;Permission-gated local/cloud OCR and VLM&lt;br&gt;Temp captures expire; workspace retention optional&lt;br&gt;Sensitive/password windows blocked" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#38BDF8;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="840" y="114" width="350" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="d_strat" value="&lt;b&gt;Strategy Priority Order&lt;/b&gt;&lt;br&gt;1. reuse_tab  -&gt;  2. direct_search_url&lt;br&gt;3. web_search_fallback  -&gt;  4. shortcut&lt;br&gt;5. ui_element (preserves private tabs)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFEFF;strokeColor=#0891B2;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="1225" y="114" width="345" height="78" as="geometry" />
+        </mxCell>
+
+        <!-- Step 2: Plan & Execute -->
+        <mxCell id="d_plan" value="&lt;b&gt;2. createWorkflowPlan() (role=DESKTOP)&lt;/b&gt;&lt;br&gt;callPlannerJson() w/ response_format=json_object&lt;br&gt;Stored stages + waitFor + pinned targetContext&lt;br&gt;One-pass Form/Quiz Solver + forbids fake (300,300)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF2FF;strokeColor=#4F46E5;strokeWidth=2;fontColor=#3730A3;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="272" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="d_gate" value="&lt;b&gt;3. Safety Gate (DesktopController)&lt;/b&gt;&lt;br&gt;Sensitive-window and high-risk confirmation checks&lt;br&gt;One click per observation; reject stale/ambiguous targets&lt;br&gt;OCR click fallback needs Screen Awareness + local OCR&lt;br&gt;Self-typing guard blocks Aria dashboard" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontColor=#78350F;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="505" y="272" width="370" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="d_exec" value="&lt;b&gt;4. Ground, Pin &amp; Execute Stage&lt;/b&gt;&lt;br&gt;Unique enabled UIA target or fresh local OCR match&lt;br&gt;HWND/PID check; extract_page_text (Ctrl+A -&gt; Ctrl+C)&lt;br&gt;Smooth active-window scroll centering (scroll_at)&lt;br&gt;lock_screen / win+l -&gt; user32.LockWorkStation()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontColor=#065F46;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="940" y="272" width="380" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="d_wait" value="&lt;b&gt;5. Dynamic waitFor Poll&lt;/b&gt;&lt;br&gt;500ms interval (no fixed cap):&lt;br&gt;window_title | window_exists | tab_exists&lt;br&gt;page_ready | element_visible (page-scoped)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#7C3AED;strokeWidth=2;fontColor=#4C1D95;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1370" y="272" width="230" height="96" as="geometry" />
+        </mxCell>
+
+        <!-- Step 3: App Resolution & Recovery -->
+        <mxCell id="d_apps" value="&lt;b&gt;4-Tier Dynamic Windows App Resolution (desktop_input.py)&lt;/b&gt;&lt;br&gt;&lt;br&gt;Tier 1: Built-in SAFE_APPS (notepad, calc, explorer, cmd, etc.)&lt;br&gt;Tier 2: Start Menu shortcut scan (*.lnk in ProgramData + AppData)&lt;br&gt;Tier 3: Windows Registry App Paths (HKLM &amp; HKCU)&lt;br&gt;Tier 4: UWP / Store apps via Get-StartApps -&gt; explorer.exe shell:AppsFolder\&lt;AppID&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#475569;strokeWidth=2;fontColor=#1E293B;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="40" y="454" width="760" height="162" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d_err" value="&lt;b&gt;Adaptive Error Recovery &amp; Hard Safety Stops (DesktopPipeline.js)&lt;/b&gt;&lt;br&gt;&lt;br&gt;- Retry with wait/backoff when window or page is still loading&lt;br&gt;- Scroll &amp; replan if element not yet visible&lt;br&gt;- Re-observe tabs/UI tree &amp; escalate strategy on repeated failure&lt;br&gt;- Reset consecutiveErrors = 0 on successful stage or deliberate skip&lt;br&gt;- &lt;b&gt;HARD STOP&lt;/b&gt;: 5 consecutive errors, user abort signal, or CAPTCHA human handoff" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=2;fontColor=#7F1D1D;fontSize=10.5;" vertex="1" parent="1">
+          <mxGeometry x="840" y="454" width="760" height="162" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d_actions" value="&lt;b&gt;Supported Atomic Actions:&lt;/b&gt;  open_app  |  open_url  |  click (fresh UIA/OCR grounded)  |  double_click  |  type_text (guarded)  |  hotkey  |  extract_page_text  |  lock_screen (Win32, highRisk)  |  scroll  |  window_action  |  switch_tab (URL/title)  |  close_tab (highRisk)  |  media_*" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#64748B;fontColor=#1E293B;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="660" width="1560" height="62" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="ed_1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0284C7;strokeWidth=2;" edge="1" parent="1" source="d_obs_grp" target="d_plan"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ed_2" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#4F46E5;strokeWidth=2;" edge="1" parent="1" source="d_plan" target="d_gate"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ed_3" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#D97706;strokeWidth=2;" edge="1" parent="1" source="d_gate" target="d_exec"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ed_4" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#059669;strokeWidth=2;" edge="1" parent="1" source="d_exec" target="d_wait"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ed_5" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#475569;strokeWidth=1.8;dashed=1;" edge="1" parent="1" source="d_exec" target="d_apps"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="ed_6" value="on timeout / fail" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#DC2626;strokeWidth=1.8;dashed=1;fontSize=10;" edge="1" parent="1" source="d_wait" target="d_err"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

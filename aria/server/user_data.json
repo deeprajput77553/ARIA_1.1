@@ -1,0 +1,32 @@
+{
+  "user_name": "Deep",
+  "operating_system": "Windows",
+  "preferred_programming_languages": [
+    "javascript",
+    "python"
+  ],
+  "preferences": {
+    "theme": "dark",
+    "taskNotifications": true,
+    "taskSpeech": true,
+    "defaultWindowsNotification": true,
+    "glow": "subtle",
+    "density": "compact",
+    "font": "Plus Jakarta Sans",
+    "accent": "pink",
+    "soundEffects": true,
+    "voiceRate": 1,
+    "voicePitch": 1
+  },
+  "known_facts": [],
+  "agent_models": {
+    "ROUTER": "poolside/laguna-xs-2.1",
+    "DESKTOP": "poolside/laguna-xs-2.1",
+    "REACTIVE": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "COMPLEX": "qwen/qwen4-35b-a3b",
+    "VERIFY": "qwen/qwen4-35b-a3b",
+    "VISION": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "EMBED": "nvidia/nemotron-3.5-embed-1b"
+  },
+  "workspace_dir": "C:\\Users\\Abcom\\Desktop\\AriaWorkspace"
+}

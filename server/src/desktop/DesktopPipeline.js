@@ -38,10 +38,28 @@ function isFormExecutionStage(stage) {
 
 function normalizeMatchText(value) {
     return String(value || '')
+        .replace(/^\s*(?:option\s+[a-d]|quiz\s+)?(?:[a-d]|\d+)\s*[.):\-]\s+/i, '')
         .toLowerCase()
         .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
         .replace(/\s+/g, ' ')
         .trim();
+}
+
+function optionsMatch(elNorm, ansNorm) {
+    if (!elNorm || !ansNorm || elNorm.length < 2 || ansNorm.length < 2) return false;
+    if (elNorm === ansNorm) return true;
+    if (elNorm.length >= 6 && ansNorm.length >= 6 && (elNorm.includes(ansNorm) || ansNorm.includes(elNorm))) {
+        return true;
+    }
+    const elWords = elNorm.split(' ').filter(w => w.length >= 3);
+    const ansWords = ansNorm.split(' ').filter(w => w.length >= 3);
+    if (ansWords.length >= 3 && elWords.length >= 3) {
+        const elSet = new Set(elWords);
+        const hits = ansWords.filter(w => elSet.has(w)).length;
+        const ratio = hits / Math.max(ansWords.length, elWords.length);
+        if (ratio >= 0.8) return true;
+    }
+    return false;
 }
 
 export class DesktopPipeline {
@@ -607,13 +625,14 @@ export class DesktopPipeline {
         }
 
         const remaining = [...answers];
+        const tickedItems = [];
         const clickedKeys = new Set();
         let tickedCount = 0;
         let staleScrolls = 0;
         let prevPageSignature = '';
         let usePageDownFallback = false;
 
-        while (remaining.length > 0 && staleScrolls < 4) {
+        while (remaining.length > 0 && staleScrolls < 5) {
             if (signal?.aborted) break;
 
             const uia = await this.controller.uiAutomation.getActiveWindowElements();
@@ -638,11 +657,7 @@ export class DesktopPipeline {
                 const elKey = `${elNorm}#${el.automationId || ''}`;
                 if (clickedKeys.has(elKey)) continue;
 
-                const idx = remaining.findIndex(ans => {
-                    const ansNorm = normalizeMatchText(ans.answer);
-                    if (!ansNorm || ansNorm.length < 2) return false;
-                    return elNorm === ansNorm || elNorm.includes(ansNorm) || ansNorm.includes(elNorm);
-                });
+                const idx = remaining.findIndex(ans => optionsMatch(elNorm, normalizeMatchText(ans.answer)));
                 if (idx >= 0) {
                     matchedIndex = idx;
                     matchedElement = el;
@@ -672,6 +687,7 @@ export class DesktopPipeline {
                 });
                 pipeline.executedActions += 1;
                 tickedCount += 1;
+                tickedItems.push({ question: chosen.question || `Question ${tickedCount}`, answer: matchedElement.name });
                 staleScrolls = 0;
                 usePageDownFallback = false;
                 Logger.success(`[QuizSolver] Selected (${tickedCount}/${answers.length}): "${matchedElement.name}"`);
@@ -688,7 +704,7 @@ export class DesktopPipeline {
                 staleScrolls = sig ? 0 : staleScrolls + 1;
                 usePageDownFallback = false;
             }
-            if (staleScrolls >= 4) break;
+            if (staleScrolls >= 5) break;
 
             const anchorEl = candidateControls[Math.floor(candidateControls.length / 2)] || pagePool[0];
             const scrollX = anchorEl?.centerX || 600;
@@ -699,7 +715,7 @@ export class DesktopPipeline {
                     { action: 'wait', ms: 300 },
                 ]
                 : [
-                    { action: 'scroll', direction: 'down', amount: 6, x: scrollX, y: scrollY },
+                    { action: 'scroll', direction: 'down', amount: 4, x: scrollX, y: scrollY },
                     { action: 'wait', ms: 260 },
                 ];
 
@@ -714,14 +730,23 @@ export class DesktopPipeline {
             return { handled: false };
         }
 
-        const note = remaining.length > 0
-            ? ` Selected ${tickedCount}/${answers.length} matched options (${remaining.length} option label(s) could not be scrolled into view).`
-            : ` Selected all ${tickedCount}/${answers.length} answers from the full page.`;
+        const tickedPreview = tickedItems
+            .map((item, i) => `${i + 1}. **${item.question}** → ${item.answer}`)
+            .join('\n');
+        let summary;
+        if (remaining.length === 0) {
+            summary = `Done — I answered all **${tickedCount}/${answers.length}** questions on the form:\n\n${tickedPreview}`;
+        } else {
+            const missedPreview = remaining
+                .map(item => `- **${item.question || 'Unmatched question'}** → Suggested: *${item.answer}*`)
+                .join('\n');
+            summary = `I filled **${tickedCount} of ${answers.length}** questions on the form:\n\n${tickedPreview}\n\n**Could not auto-select (${remaining.length}):** please check these on the page:\n${missedPreview}`;
+        }
         return {
             handled: true,
             tickedCount,
             totalSolved: answers.length,
-            summary: `Solved quiz from full-page text (${answers.length} questions analyzed in one pass).${note}`,
+            summary,
         };
     }
 

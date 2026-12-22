@@ -28,7 +28,11 @@ coverage/
 *.pyc
 windows/*/bin/
 windows/*/obj/
+aria/native/*/bin/
+aria/native/*/obj/
+aria/src-tauri/target/
 server/.aria-triggers.json
+aria/server/.aria-triggers.json
 
 # Public assets (optional – keep source files)
 # public/*.png

@@ -1,0 +1,665 @@
+/* Generated from Kinetic Riso animated icon demo. */
+.kinetic-icon {
+    display: inline-block;
+    flex-shrink: 0;
+    overflow: visible;
+    color: var(--k1, currentColor);
+    shape-rendering: geometricPrecision;
+    transition: color 350ms cubic-bezier(.65, 0, .35, 1);
+    --e: cubic-bezier(.34, 1.56, .64, 1);
+    --s: cubic-bezier(.65, 0, .35, 1);
+}
+.kinetic-icon * {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+.kinetic-icon[data-theme='dark'] {
+    color: var(--k1, currentColor);
+}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon) .kinetic-glyph {
+    animation: kinetic-hover 650ms cubic-bezier(.16, 1, .3, 1);
+}
+@keyframes kinetic-hover {
+    35% { transform: translateY(-1px) scale(1.08); }
+    70% { transform: translateY(0) scale(1.03); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .kinetic-icon * { animation: none !important; transition: none !important; }
+}
+
+.kinetic-icon .ac{stroke:var(--a2)}
+.kinetic-icon .fc{fill:currentColor;stroke:none}
+.kinetic-icon .fa{fill:var(--a2);stroke:none}
+.kinetic-icon .dr{stroke-dasharray:1}
+.kinetic-icon .m1,.kinetic-icon .m2,.kinetic-icon .m3{transition:transform .45s cubic-bezier(.3,1.5,.5,1),opacity .25s}
+@keyframes kinetic-hop{40%{transform:translateY(-3px)}}
+@keyframes kinetic-gr{from{transform:scaleY(.2)}}
+@keyframes kinetic-orb{0%,100%{transform:translate(0,-2px)}25%{transform:translate(2px,0)}50%{transform:translate(0,2px)}75%{transform:translate(-2px,0)}}
+@keyframes kinetic-ring{15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}}
+@keyframes kinetic-cl{25%{transform:translateX(2.5px)}60%{transform:translateX(-2.5px)}}
+@keyframes kinetic-pop{0%{transform:scale(0)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes kinetic-dr{from{stroke-dashoffset:1}}
+@keyframes kinetic-spin{to{transform:rotate(90deg)}}
+@keyframes kinetic-bnc{30%{transform:translateY(-3px) scale(.95,1.08)}60%{transform:translateY(0) scale(1.08,.92)}}
+@keyframes kinetic-sp{50%{transform:rotate(45deg) scale(1.2)}100%{transform:rotate(90deg)}}
+@keyframes kinetic-tw{50%{opacity:.2;transform:scale(.6)}}
+@keyframes kinetic-fl{to{stroke-dashoffset:-3}}
+@keyframes kinetic-pu{50%{transform:scale(1.5)}}
+@keyframes kinetic-wv{50%{transform:translateY(-3px)}}
+@keyframes kinetic-eq{50%{transform:scaleY(.3)}}
+@keyframes kinetic-bl{45%,55%{transform:scaleY(.1)}}
+@keyframes kinetic-tilt{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+@keyframes kinetic-nudge{50%{transform:translateX(3px)}}
+@keyframes kinetic-blink{50%{opacity:0}}
+@keyframes kinetic-lf{50%{transform:translateX(-3px)}}
+@keyframes kinetic-rt{50%{transform:translateX(3px)}}
+@keyframes kinetic-sl{50%{transform:rotate(14deg) scaleY(1.1)}}
+@keyframes kinetic-pn{0%,60%{transform:scale(0)}80%{transform:scale(1.4)}100%{transform:scale(1)}}
+@keyframes kinetic-wig{20%{transform:translate(-1px,-1px) rotate(-8deg)}40%{transform:translate(1px,0) rotate(8deg)}60%{transform:translate(-1px,1px) rotate(-6deg)}80%{transform:translate(1px,0) rotate(6deg)}}
+@keyframes kinetic-twi{to{transform:scaleX(1.25)}}
+@keyframes kinetic-lift{20%{transform:translate(-.7px,.5px)}40%{transform:translate(.7px,-.5px)}70%{transform:translateY(-3.5px)}}
+@keyframes kinetic-fk{to{transform:scaleY(1.7)}}
+@keyframes kinetic-rise{0%{transform:translateY(6px);opacity:0}40%{opacity:1}100%{transform:translateY(-4px);opacity:0}}
+@keyframes kinetic-sw{40%{transform:rotate(-18deg)}}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){
+& .h-roof{animation:kinetic-hop .8s ease-in-out var(--n,infinite)}
+& .h-door{transform-origin:50% 100%;animation:kinetic-gr .8s ease-out var(--n,infinite)}
+& .s-g{animation:kinetic-orb 1.2s linear var(--n,infinite)}
+& .s-gl{animation:kinetic-tw 1.2s var(--n,infinite)}
+& .b-g{transform-origin:50% 0;animation:kinetic-ring 1.1s ease-in-out var(--n,infinite)}
+& .b-c{animation:kinetic-cl 1.1s ease-in-out var(--n,infinite)}
+& .m1{transform:translateY(6px) rotate(45deg)}
+& .m2{transform:scaleX(0);opacity:0}
+& .m3{transform:translateY(-6px) rotate(-45deg)}
+& .u-h{animation:kinetic-bnc .7s ease-in-out var(--n,infinite)}
+& .u-b{animation:kinetic-dr .7s ease-out var(--n,infinite)}
+& .g-g{animation:kinetic-spin 1s cubic-bezier(.5,0,.3,1) var(--n,infinite)}
+& .g-c{animation:kinetic-pu 1s var(--n,infinite)}
+& .sp-b{animation:kinetic-sp 1s ease-in-out var(--n,infinite)}
+& .sp-s{animation:kinetic-pop .6s ease-out var(--d,0s) both var(--n,infinite)}
+& .sp-t{animation:kinetic-tw .8s ease-in-out var(--n,infinite)}
+& .n-l{stroke-dasharray:1.5 1.5;animation:kinetic-fl .6s linear var(--n,infinite)}
+& .n-n{animation:kinetic-pu .9s ease-in-out var(--d,0s) var(--n,infinite)}
+& .c-d{animation:kinetic-wv .9s ease-in-out var(--d,0s) var(--n,infinite)}
+& .wv>*{animation:kinetic-eq .9s ease-in-out var(--d,0s) var(--n,infinite)}
+& .r-g{animation:kinetic-tilt 1.2s ease-in-out var(--n,infinite)}
+& .r-e{animation:kinetic-bl 1.2s var(--n,infinite)}
+& .r-a{animation:kinetic-pu .6s var(--n,infinite)}
+& .wd{transform-origin:0 100%;animation:kinetic-sw .9s ease-in-out var(--n,infinite)}
+& .wp{animation:kinetic-tw .9s ease-in-out var(--d,0s) var(--n,infinite)}
+& .tm-c{animation:kinetic-nudge .8s ease-in-out var(--n,infinite)}
+& .tm-u{animation:kinetic-blink .8s steps(1) var(--n,infinite)}
+& .cd-l{animation:kinetic-lf .8s ease-in-out var(--n,infinite)}
+& .cd-r{animation:kinetic-rt .8s ease-in-out var(--n,infinite)}
+& .cd-s{animation:kinetic-sl .8s ease-in-out var(--n,infinite)}
+& .gb-p{animation:kinetic-dr .9s ease-out var(--n,infinite)}
+& .gb-n{animation:kinetic-pn .9s ease-out var(--n,infinite)}
+& .bg-g{animation:kinetic-wig .6s ease-in-out var(--n,infinite)}
+& .bg-l{animation:kinetic-twi .12s ease-in-out alternate var(--n,infinite)}
+& .rk{animation:kinetic-lift 1s ease-in-out var(--n,infinite)}
+& .rk-f{transform-origin:50% 0;animation:kinetic-fk .25s ease-in-out alternate var(--n,infinite)}
+& .dp-a{animation:kinetic-rise 1.1s ease-in-out var(--n,infinite)}
+}
+@keyframes kinetic-hop2{0%,100%{transform:translateY(0)}30%{transform:translateY(-3.5px)}50%{transform:translateY(.6px)}65%{transform:translateY(0)}}
+@keyframes kinetic-gr2{0%{transform:scaleY(.2)}45%{transform:scaleY(1.2)}65%,100%{transform:scaleY(1)}}
+@keyframes kinetic-ring2{0%,70%,100%{transform:rotate(0)}10%{transform:rotate(16deg)}22%{transform:rotate(-14deg)}34%{transform:rotate(10deg)}46%{transform:rotate(-6deg)}58%{transform:rotate(3deg)}}
+@keyframes kinetic-cl2{0%,70%,100%{transform:translateX(0)}20%{transform:translateX(2.5px)}40%{transform:translateX(-2.5px)}55%{transform:translateX(1px)}}
+@keyframes kinetic-bnc2{0%,80%,100%{transform:none}30%{transform:translateY(-4px) scale(.94,1.1)}55%{transform:scale(1.1,.9)}}
+@keyframes kinetic-spin2{0%{transform:rotate(0)}65%,100%{transform:rotate(90deg)}}
+@keyframes kinetic-sp2{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(45deg) scale(1.25)}70%{transform:rotate(90deg) scale(1)}}
+@keyframes kinetic-pp{0%,100%{transform:scale(0)}35%{transform:scale(1.3)}50%,85%{transform:scale(1)}}
+@keyframes kinetic-pu2{0%,100%{transform:scale(1)}35%{transform:scale(1.6)}65%{transform:scale(.95)}}
+@keyframes kinetic-wv2{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-3.5px)}}
+@keyframes kinetic-tilt2{0%,60%,100%{transform:rotate(0)}20%{transform:rotate(-8deg)}40%{transform:rotate(8deg)}}
+@keyframes kinetic-bl2{0%,86%,100%{transform:scaleY(1)}92%{transform:scaleY(.1)}}
+@keyframes kinetic-sw2{0%,75%,100%{transform:rotate(0)}25%{transform:rotate(-22deg)}50%{transform:rotate(8deg)}}
+@keyframes kinetic-nu2{0%,100%{transform:translateX(0)}40%{transform:translateX(3.5px)}60%{transform:translateX(2px)}}
+@keyframes kinetic-lf2{0%,70%,100%{transform:translateX(0)}30%{transform:translateX(-3.5px)}50%{transform:translateX(-1.5px)}}
+@keyframes kinetic-rt2{0%,70%,100%{transform:translateX(0)}30%{transform:translateX(3.5px)}50%{transform:translateX(1.5px)}}
+@keyframes kinetic-sl2{0%,70%,100%{transform:none}30%{transform:rotate(14deg) scaleY(1.12)}}
+@keyframes kinetic-dr2{0%{stroke-dashoffset:1}55%,100%{stroke-dashoffset:0}}
+@keyframes kinetic-pn2{0%,50%{transform:scale(0)}70%{transform:scale(1.4)}85%,100%{transform:scale(1)}}
+@keyframes kinetic-wig2{0%,60%,100%{transform:none}10%{transform:translate(-1px,-1px) rotate(-8deg)}20%{transform:translate(1px,0) rotate(8deg)}30%{transform:translate(-1px,1px) rotate(-6deg)}40%{transform:translate(1px,0) rotate(6deg)}50%{transform:rotate(-3deg)}}
+@keyframes kinetic-lift2{0%,100%{transform:none}15%{transform:translate(-.7px,.5px)}25%{transform:translate(.7px,-.5px)}35%{transform:translate(-.5px,.3px)}65%{transform:translateY(-4px)}}
+@keyframes kinetic-ml2{0%,100%{transform:scaleY(1)}35%,65%{transform:scaleY(-.9)}}
+@keyframes kinetic-bt{0%,60%,100%{transform:scale(1)}15%{transform:scale(1.22)}30%{transform:scale(1)}45%{transform:scale(1.14)}}
+@keyframes kinetic-s60{to{transform:rotate(60deg)}}
+@keyframes kinetic-ty{0%{transform:scaleX(0)}60%,100%{transform:scaleX(1)}}
+@keyframes kinetic-hv{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-2.2px)}}
+@keyframes kinetic-shp{0%{transform:scale(.88)}40%{transform:scale(1.1)}65%,100%{transform:scale(1)}}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){
+& .h-roof{animation:kinetic-hop2 1.4s var(--s) var(--n,infinite)}
+& .h-door{transform-origin:50% 100%;animation:kinetic-gr2 1.4s var(--s) var(--n,infinite)}
+& .b-g{animation:kinetic-ring2 1.7s ease-in-out var(--n,infinite)}
+& .b-c{animation:kinetic-cl2 1.7s ease-in-out var(--n,infinite)}
+& .u-h{animation:kinetic-bnc2 1.2s var(--s) var(--n,infinite)}
+& .g-g{animation:kinetic-spin2 1.6s var(--s) var(--n,infinite)}
+& .g-c{animation:kinetic-pu2 1.6s var(--s) var(--n,infinite)}
+& .sp-b{animation:kinetic-sp2 1.8s var(--s) var(--n,infinite)}
+& .sp-s{animation:kinetic-pp 1.8s var(--e) var(--d,0s) var(--n,infinite)}
+& .n-n{animation:kinetic-pu2 1.2s ease-in-out var(--d,0s) var(--n,infinite)}
+& .c-d{animation:kinetic-wv2 1.3s ease-in-out var(--d,0s) var(--n,infinite)}
+& .r-g{animation:kinetic-tilt2 2.4s ease-in-out var(--n,infinite)}
+& .r-e{animation:kinetic-bl2 2.4s var(--n,infinite)}
+& .r-a{animation:kinetic-pu2 1.2s ease-in-out var(--n,infinite)}
+& .wd{transform-origin:0 100%;animation:kinetic-sw2 1.8s var(--s) var(--n,infinite)}
+& .tm-c{animation:kinetic-nu2 1.4s var(--s) var(--n,infinite)}
+& .cd-l{animation:kinetic-lf2 1.5s var(--e) var(--n,infinite)}
+& .cd-r{animation:kinetic-rt2 1.5s var(--e) var(--n,infinite)}
+& .cd-s{animation:kinetic-sl2 1.5s var(--e) var(--n,infinite)}
+& .gb-p{animation:kinetic-dr2 1.8s var(--s) var(--n,infinite)}
+& .gb-n{animation:kinetic-pn2 1.8s var(--s) var(--n,infinite)}
+& .bg-g{animation:kinetic-wig2 1.6s ease-in-out var(--n,infinite)}
+& .rk{animation:kinetic-lift2 1.8s var(--s) var(--n,infinite)}
+& .ml-f{transform-origin:50% 0;animation:kinetic-ml2 1.6s var(--s) var(--n,infinite)}
+& .ht{animation:kinetic-bt 1.3s ease-in-out var(--n,infinite)}
+& .ht-s{animation:kinetic-pp 1.3s var(--e) var(--n,infinite)}
+& .ob-g{animation:kinetic-s60 2s var(--s) var(--n,infinite)}
+& .ob-n{animation:kinetic-pu2 1.2s ease-in-out var(--n,infinite)}
+& .pr-t{transform-origin:0 50%;animation:kinetic-ty 1.8s var(--s) var(--n,infinite)}
+& .pr-c{animation:kinetic-blink .8s steps(1) var(--n,infinite)}
+& .db-t,& .db-b,& .db-m{animation:kinetic-hv 1.3s ease-in-out var(--d,0s) var(--n,infinite)}
+& .sh{animation:kinetic-shp 1.6s var(--e) var(--n,infinite)}
+& .sh-k{animation:kinetic-dr2 1.6s var(--s) var(--n,infinite)}
+}
+.kinetic-icon .ob-w{opacity:0}
+@keyframes kinetic-oe{0%{transform:translate(0,0)}8.33%{transform:translate(-1.27px,1.9px)}16.67%{transform:translate(-4.75px,3.29px)}25%{transform:translate(-9.5px,3.8px)}33.33%{transform:translate(-14.25px,3.29px)}41.67%{transform:translate(-17.73px,1.9px)}50%{transform:translate(-19px,0)}58.33%{transform:translate(-17.73px,-1.9px)}66.67%{transform:translate(-14.25px,-3.29px)}75%{transform:translate(-9.5px,-3.8px)}83.33%{transform:translate(-4.75px,-3.29px)}91.67%{transform:translate(-1.27px,-1.9px)}100%{transform:translate(0,0)}}
+@keyframes kinetic-rp{0%{transform:scale(.8);opacity:.9}100%{transform:scale(4.2);opacity:0}}
+@keyframes kinetic-lk{0%,100%{transform:translateX(0)}20%,45%{transform:translateX(-1.8px)}55%,80%{transform:translateX(1.8px)}90%{transform:translateX(0)}}
+@keyframes kinetic-tk{0%,100%{transform:scale(1)}20%{transform:scale(.6,1.9)}40%{transform:scale(1.15,.6)}60%{transform:scale(.7,1.7)}80%{transform:scale(1)}}
+@keyframes kinetic-sg{0%,100%{opacity:1}35%{opacity:.1}}
+@keyframes kinetic-ear{50%{transform:scaleY(1.5)}}
+@keyframes kinetic-sm{0%{transform:translate(0,3px) scale(.4);opacity:0}30%{opacity:1}100%{transform:translate(1.5px,-3px) scale(1.3);opacity:0}}
+@keyframes kinetic-bub{0%,100%{transform:scale(1)}50%{transform:scale(1.07,.94)}}
+@keyframes kinetic-cdb{0%,100%{transform:scale(1)}50%{transform:scale(1.06) translateY(-1px)}}
+@keyframes kinetic-orb2{0%,100%{transform:translate(0,-2px) scale(1)}25%{transform:translate(2px,0) scale(1.1)}50%{transform:translate(0,2px) scale(1)}75%{transform:translate(-2px,0) scale(1.1)}}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){
+& .ob-g{animation:none}
+& .ob-w{animation:kinetic-rp 1.2s ease-out var(--n,infinite)}
+& .ob-e{animation:kinetic-oe 1.8s linear var(--d,0s) var(--n,infinite)}
+& .r-ey{animation:kinetic-lk 2.4s var(--s) var(--n,infinite)}
+& .r-m{animation:kinetic-tk 2.4s ease-in-out var(--n,infinite)}
+& .r-s1,& .r-s2{animation:kinetic-sg 1.2s ease-in-out var(--d,0s) var(--n,infinite)}
+& .r-ear{animation:kinetic-ear 1.2s ease-in-out var(--n,infinite)}
+& .h-sm{animation:kinetic-sm 1.6s ease-out var(--n,infinite)}
+& .c-bb{animation:kinetic-bub 1.3s ease-in-out var(--n,infinite)}
+& .dp-c{animation:kinetic-cdb 1.6s ease-in-out var(--n,infinite)}
+& .s-g{animation:kinetic-orb2 1.6s linear var(--n,infinite)}
+& .wv>:nth-child(1){animation-duration:.8s}
+& .wv>:nth-child(2){animation-duration:1s}
+& .wv>:nth-child(3){animation-duration:1.2s}
+& .wv>:nth-child(4){animation-duration:.9s}
+& .wv>:nth-child(5){animation-duration:1.1s}
+}
+.kinetic-icon .s-c{stroke-dasharray:.2 .8;stroke-width:2.6;opacity:0}
+.kinetic-icon .gb-c{stroke-dasharray:.08 .92;stroke-width:4;opacity:0}
+.kinetic-icon .b-w{opacity:0}
+.kinetic-icon .pr-t{stroke-dasharray:1.1 .7}
+@keyframes kinetic-cm{0%{stroke-dashoffset:0;opacity:1}85%{opacity:1}100%{stroke-dashoffset:-1;opacity:0}}
+@keyframes kinetic-ww{0%{opacity:0;transform:scale(.7)}35%{opacity:1}100%{opacity:0;transform:scale(1.2)}}
+@keyframes kinetic-drp{0%{transform:translateY(-10px);opacity:0}35%{transform:translateY(0);opacity:1}50%{transform:translateY(-4px)}62%{transform:translateY(0)}72%{transform:translateY(-1.5px)}82%,100%{transform:translateY(0);opacity:1}}
+@keyframes kinetic-rat{0%,10%{transform:rotate(0)}25%{transform:rotate(32deg)}30%,45%{transform:rotate(30deg)}55%{transform:rotate(62deg)}60%,75%{transform:rotate(60deg)}85%{transform:rotate(92deg)}90%,100%{transform:rotate(90deg)}}
+@keyframes kinetic-bt2{0%,55%{transform:scale(1)}65%{transform:scale(1.28)}75%{transform:scale(1)}85%{transform:scale(1.16)}100%{transform:scale(1)}}
+@keyframes kinetic-flr{0%,100%{transform:scale(1)}25%{transform:scale(2.3,.3)}50%{transform:scale(1)}75%{transform:scale(.3,2.3)}}
+@keyframes kinetic-fire{0%,60%,100%{transform:scale(1);fill:currentColor}15%{transform:scale(2);fill:var(--a2)}30%{transform:scale(1)}}
+@keyframes kinetic-tp{0%{transform:scaleX(0)}70%,100%{transform:scaleX(1)}}
+@keyframes kinetic-sc{0%,100%{transform:translateY(0);opacity:1}40%{transform:translateY(-14px);opacity:0}41%{transform:translateY(14px);opacity:0}70%{transform:translateY(0);opacity:1}}
+@keyframes kinetic-lau{0%{transform:translateY(0);opacity:1}10%{transform:translateY(2px)}40%{transform:translateY(-16px);opacity:0}41%{transform:translateY(14px);opacity:0}75%{transform:translateY(-1px);opacity:1}85%,100%{transform:translateY(0);opacity:1}}
+@keyframes kinetic-shf{0%,60%,100%{transform:translateX(0)}25%{transform:translateX(3px)}}
+@keyframes kinetic-shg{0%,60%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}}
+@keyframes kinetic-wx{0%{transform:translateX(0);opacity:1}35%{transform:translateX(12px);opacity:0}36%{transform:translateX(-10px);opacity:0}70%,100%{transform:translateX(0);opacity:1}}
+@keyframes kinetic-ci{0%,70%,100%{transform:translateX(0)}25%{transform:translateX(4.5px)}40%{transform:translateX(3px)}}
+@keyframes kinetic-co{0%,70%,100%{transform:translateX(0)}25%{transform:translateX(-4.5px)}40%{transform:translateX(-3px)}}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){
+& .h-roof{animation:kinetic-dr2 1.8s var(--s) var(--n,infinite)}
+& .h-bd{animation:kinetic-dr2 1.8s var(--s) .15s both var(--n,infinite)}
+& .s-g{animation:none}
+& .s-h{animation:kinetic-dr2 1.6s var(--s) var(--n,infinite)}
+& .s-c{animation:kinetic-cm 1.2s linear var(--n,infinite)}
+& .b-w{animation:kinetic-ww 1.7s ease-out var(--n,infinite)}
+& .u-h{animation:kinetic-drp 1.6s ease-out var(--n,infinite)}
+& .g-g{animation:kinetic-rat 2s var(--s) var(--n,infinite)}
+& .ht{animation:kinetic-dr2 1.8s var(--s) var(--n,infinite),kinetic-bt2 1.8s ease-in-out var(--n,infinite)}
+& .sp-b{animation:kinetic-flr 1.8s var(--s) var(--n,infinite)}
+& .n-n{animation:kinetic-fire 1.8s ease-in-out var(--d,0s) var(--n,infinite)}
+& .pr-t{transform-origin:0 50%;animation:kinetic-tp 2s steps(7) var(--n,infinite)}
+& .gb-p{animation:none}
+& .gb-c{animation:kinetic-cm 1.8s var(--s) var(--n,infinite)}
+& .bg-g{animation:kinetic-sc 2s cubic-bezier(.5,0,.5,1) var(--n,infinite)}
+& .rk{animation:kinetic-lau 2s cubic-bezier(.5,0,.5,1) var(--n,infinite)}
+& .db-t,& .db-m{animation:kinetic-shf 1.6s ease-in-out var(--d,0s) var(--n,infinite)}
+& .db-b{animation:kinetic-shg 1.6s ease-in-out var(--d,0s) var(--n,infinite)}
+& .tm-c{animation:kinetic-wx 1.6s var(--s) var(--n,infinite)}
+& .cd-l{animation:kinetic-ci 1.6s var(--e) var(--n,infinite)}
+& .cd-r{animation:kinetic-co 1.6s var(--e) var(--n,infinite)}
+& .cd-s{animation:kinetic-dr2 1.6s var(--s) var(--n,infinite)}
+}
+.kinetic-icon .or-w{opacity:0}
+.kinetic-icon .tk-s{opacity:0}
+@keyframes kinetic-mld{0%,30%{transform:scale(0)}45%{transform:scale(1.5)}60%,100%{transform:scale(1)}}
+@keyframes kinetic-cdr{0%{transform:translateY(-11px);opacity:0}30%{transform:translateY(0);opacity:1}38%{transform:translateY(-2px)}46%,100%{transform:translateY(0);opacity:1}}
+@keyframes kinetic-cimp{0%,28%{transform:translateY(0)}34%{transform:translateY(1.6px)}42%{transform:translateY(-.4px)}50%,70%{transform:translate(0,0)}85%{transform:translate(2px,0)}100%{transform:translate(0,0)}}
+@keyframes kinetic-bag{0%{transform:scale(.88)}20%{transform:scale(1.12,.92)}38%{transform:scale(.97,1.04)}55%,100%{transform:scale(1)}}
+@keyframes kinetic-rp2{0%,40%{transform:scale(.8);opacity:0}45%{opacity:.9}100%{transform:scale(2.6);opacity:0}}
+@keyframes kinetic-ck{0%,45%{stroke-dashoffset:1}75%,100%{stroke-dashoffset:0}}
+@keyframes kinetic-stp{0%,40%{transform:scale(1)}50%{transform:scale(1.07,.9)}62%{transform:scale(.97,1.04)}75%,100%{transform:scale(1)}}
+@keyframes kinetic-drv{0%{transform:translateX(-16px);opacity:0}30%{transform:translateX(0);opacity:1}70%{transform:translateX(0);opacity:1}100%{transform:translateX(16px);opacity:0}}
+@keyframes kinetic-tks{0%,60%{opacity:0}72%,92%{opacity:1}100%{opacity:0}}
+@keyframes kinetic-dpb{0%{transform:translateY(-12px) scale(1);opacity:0}28%{transform:translateY(0) scale(1);opacity:1}36%{transform:translateY(0) scale(1.1,.86)}46%{transform:translateY(0) scale(.97,1.04)}56%,100%{transform:translateY(0) scale(1)}}
+@keyframes kinetic-thb{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes kinetic-thd{0%,100%{transform:scale(1)}25%{transform:scale(1.9)}50%{transform:scale(1)}}
+@keyframes kinetic-thp{0%,10%{transform:scale(0)}30%{transform:scale(1.3)}45%,80%{transform:scale(1)}100%{transform:scale(0)}}
+@keyframes kinetic-lp{to{stroke-dashoffset:-1}}
+@keyframes kinetic-pb{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes kinetic-fcs{0%,100%{transform:scale(1)}20%{transform:scale(.82)}45%{transform:scale(1.06)}60%{transform:scale(1)}}
+@keyframes kinetic-scn{0%,100%{transform:translateY(-5px);opacity:0}15%{opacity:1}50%{transform:translateY(5px);opacity:1}65%{opacity:0}}
+@keyframes kinetic-cmp{0%,10%{transform:scaleX(1)}40%,65%{transform:scaleX(.4)}90%,100%{transform:scaleX(1)}}
+@keyframes kinetic-grw{0%,10%{transform:scaleX(1)}40%,65%{transform:scaleX(1.6)}90%,100%{transform:scaleX(1)}}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){
+& .h-roof{animation:kinetic-hop2 1.4s var(--s) var(--n,infinite)}
+& .h-bd{animation:none}
+& .sp-b{animation:kinetic-sp2 1.8s var(--s) var(--n,infinite)}
+& .gb-p{animation:kinetic-dr2 1.8s var(--s) var(--n,infinite)}
+& .gb-c{animation:none}
+& .db-t,& .db-b,& .db-m{animation:kinetic-hv 1.3s ease-in-out var(--d,0s) var(--n,infinite)}
+& .ml-d{animation:kinetic-mld 1.6s var(--e) var(--n,infinite)}
+& .ct-i{animation:kinetic-cdr 1.8s var(--s) var(--n,infinite)}
+& .ct-g{animation:kinetic-cimp 1.8s var(--s) var(--n,infinite)}
+& .or-g{transform-origin:50% 100%;animation:kinetic-bag 1.8s var(--e) var(--n,infinite)}
+& .or-w{animation:kinetic-rp2 1.8s ease-out var(--n,infinite)}
+& .or-k{animation:kinetic-ck 1.8s var(--s) var(--n,infinite)}
+& .pk-g{transform-origin:50% 100%;animation:kinetic-stp 1.8s var(--e) var(--n,infinite)}
+& .pk-t{animation:kinetic-dr2 1.8s var(--s) var(--n,infinite)}
+& .tk-g{animation:kinetic-drv 2s cubic-bezier(.3,.7,.4,1) var(--n,infinite)}
+& .tk-s{animation:kinetic-tks 2s var(--n,infinite)}
+& .dv-b{transform-origin:50% 100%;animation:kinetic-dpb 1.8s var(--s) var(--n,infinite)}
+& .dv-c{animation:kinetic-pn2 1.8s var(--s) var(--n,infinite)}
+& .dv-k{animation:kinetic-ck 1.8s var(--s) var(--n,infinite)}
+& .th-b{animation:kinetic-thb 1.6s ease-in-out var(--n,infinite)}
+& .th-d{animation:kinetic-thd 1.3s ease-in-out var(--d,0s) var(--n,infinite)}
+& .th-t{animation:kinetic-thp 1.6s ease-out var(--d,0s) var(--n,infinite)}
+& .pc-r{opacity:1;animation:kinetic-lp 1.2s linear var(--n,infinite)}
+& .pc-c{animation:kinetic-pu2 1s ease-in-out var(--n,infinite)}
+& .pc-p{animation:kinetic-pb .6s ease-in-out var(--n,infinite)}
+& .an-c{animation:kinetic-fcs 2s var(--e) var(--n,infinite)}
+& .an-l{animation:kinetic-scn 2s ease-in-out var(--n,infinite)}
+& .sm-l{transform-origin:0 50%;animation:kinetic-cmp 2s var(--e) var(--d,0s) var(--n,infinite)}
+& .sm-s{transform-origin:0 50%;animation:kinetic-grw 2s var(--e) var(--n,infinite)}
+}
+@keyframes kinetic-fo{0%,8%{transform:scaleY(1)}26%{transform:scaleY(-1.1)}32%,70%{transform:scaleY(-1)}92%,100%{transform:scaleY(1)}}
+@keyframes kinetic-lt{0%,24%{transform:translateY(6px);opacity:0}36%{opacity:1}50%,64%{transform:translateY(0);opacity:1}76%{transform:translateY(6px);opacity:1}80%,100%{transform:translateY(6px);opacity:0}}
+@keyframes kinetic-mld2{0%,26%{transform:scale(0)}38%{transform:scale(1.5)}50%,100%{transform:scale(1)}}
+.kinetic-icon .ml-l{opacity:0}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){
+& .ml-f{transform-origin:50% 0;animation:kinetic-fo 2s var(--s) var(--n,infinite)}
+& .ml-l{animation:kinetic-lt 2s var(--s) var(--n,infinite)}
+& .ml-d{animation:kinetic-mld2 2s var(--e) var(--n,infinite)}
+}
+@keyframes kinetic-spd{0%{stroke-dashoffset:1}45%,60%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
+@keyframes kinetic-idea{0%,40%,70%,100%{transform:scale(1)}52%{transform:scale(2.4)}}
+@keyframes kinetic-pza{0%{transform:translateX(0);opacity:0}6%{opacity:1}48%{transform:translateX(6.25px);opacity:1}52%{transform:translateX(6.75px);opacity:0}100%{transform:translateX(13px);opacity:0}}
+@keyframes kinetic-pzb{0%,48%{transform:translateX(0);opacity:0}52%{transform:translateX(6.75px);opacity:1}90%{opacity:1}100%{transform:translateX(13px);opacity:0}}
+@keyframes kinetic-pzf{to{stroke-dashoffset:-4}}
+@keyframes kinetic-pzg{0%,40%,60%,100%{transform:scaleY(1);opacity:.5}50%{transform:scaleY(1.25);opacity:1}}
+@keyframes kinetic-swp{to{transform:rotate(360deg)}}
+@keyframes kinetic-blp{0%{opacity:1;transform:scale(2)}30%{opacity:1;transform:scale(1)}85%,100%{opacity:.2;transform:scale(1)}}
+@keyframes kinetic-dm{0%,15%{opacity:1;transform:scaleX(1)}40%,75%{opacity:.25;transform:scaleX(.55)}95%,100%{opacity:1;transform:scaleX(1)}}
+@keyframes kinetic-hl{0%,25%{transform:scaleX(0)}50%,75%{transform:scaleX(1)}95%,100%{transform:scaleX(0)}}
+@keyframes kinetic-sx{0%,40%{transform:scale(0)}55%{transform:scale(1.4)}70%,90%{transform:scale(1)}100%{transform:scale(0)}}
+.kinetic-icon .tn-c{stroke-dasharray:.14 .86;stroke-width:2.4;opacity:0}
+.kinetic-icon .rd-p{opacity:.45}
+.kinetic-icon .sx-h{transform-origin:0 50%;transform:scaleX(0);opacity:.3}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){
+& .tn-p{animation:kinetic-spd 2.4s ease-in-out var(--n,infinite)}
+& .tn-s{animation:kinetic-idea 2.4s ease-in-out var(--n,infinite)}
+& .tn-c{opacity:1;animation:kinetic-lp 2.4s linear var(--n,infinite)}
+& .pz-a{animation:kinetic-pza 2s linear var(--n,infinite)}
+& .pz-b{animation:kinetic-pzb 2s linear var(--n,infinite)}
+& .pz-g{animation:kinetic-pzg 2s ease-in-out var(--n,infinite)}
+& .pz-f{animation:kinetic-pzf .5s linear var(--n,infinite)}
+& .rd-g{animation:kinetic-swp 2s linear var(--n,infinite)}
+& .rd-p{animation:kinetic-blp 2s ease-out var(--d,0s) var(--n,infinite)}
+& .sx-d{transform-origin:0 50%;animation:kinetic-dm 2.4s var(--e) var(--d,0s) var(--n,infinite)}
+& .sx-h{animation:kinetic-hl 2.4s var(--s) var(--n,infinite)}
+& .sx-s{animation:kinetic-sx 2.4s var(--e) var(--n,infinite)}
+}
+@keyframes kinetic-br1{0%,100%{transform:scale(1)}15%{transform:scale(1.09)}35%{transform:scale(1)}}
+@keyframes kinetic-br2{0%,40%,100%{transform:scale(1)}55%{transform:scale(1.09)}75%{transform:scale(1)}}
+@keyframes kinetic-emg{0%,12%,100%{transform:none}45%,72%{transform:translate(var(--x),var(--y))}}
+@keyframes kinetic-emr{0%,38%{transform:scale(.4);opacity:0}50%{opacity:.9;transform:scale(1)}100%{transform:scale(1.7);opacity:0}}
+@keyframes kinetic-rgs{0%,8%{transform:translateY(-1px);opacity:0}20%{opacity:1}70%{transform:translateY(8px);opacity:1}88%,100%{transform:translateY(8px);opacity:0}}
+@keyframes kinetic-tqi{0%,8%{transform:scaleX(0);opacity:0}28%,78%{transform:scaleX(1);opacity:1}94%,100%{transform:scaleX(0);opacity:0}}
+@keyframes kinetic-ims{0%,10%{transform:translateY(6px) scale(.4);opacity:0}40%{transform:translateY(0) scale(1.2);opacity:1}55%,85%{transform:scale(1);opacity:1}100%{opacity:0}}
+@keyframes kinetic-mmf{to{stroke-dashoffset:-3.5}}
+@keyframes kinetic-mmc{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(90deg) scale(1.5)}}
+@keyframes kinetic-aug{0%,12%{transform:scaleX(0);opacity:0}38%,100%{transform:scaleX(1);opacity:1}}
+@keyframes kinetic-auk{0%,50%,100%{transform:scale(1)}58%{transform:scale(.82)}72%{transform:scale(1.08)}}
+@keyframes kinetic-vsp{0%,10%,100%{transform:translateX(0)}25%,40%{transform:translateX(-3px)}55%,70%{transform:translateX(3px)}85%{transform:translateX(0)}}
+@keyframes kinetic-spk{0%,100%{transform:scale(0) rotate(-30deg)}35%{transform:scale(1.3) rotate(0)}55%,80%{transform:scale(1) rotate(0)}}
+@keyframes kinetic-act{0%,100%{transform:scale(1)}18%{transform:scale(1.7)}40%{transform:scale(1)}}
+@keyframes kinetic-dot3{0%,60%,100%{transform:translateY(0);opacity:.5}25%{transform:translateY(-3.5px);opacity:1}}
+@keyframes kinetic-eq3{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1.1)}}
+@keyframes kinetic-ping{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.6);opacity:0}}
+@keyframes kinetic-nod{0%,100%{transform:none}25%{transform:translateY(1.2px) rotate(-3deg)}60%{transform:translateY(-1px) rotate(3deg)}}
+@keyframes kinetic-cur{0%{transform:translateX(-7px)}70%,100%{transform:translateX(-2px)}}
+.kinetic-icon .em-r,.kinetic-icon .rg-b{opacity:0}
+.kinetic-icon .mm-p{stroke-dasharray:3.5}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){
+& .sp-s{animation:kinetic-spk 2.2s var(--e) var(--d,0s) var(--n,infinite)}
+& .sp-t{animation:kinetic-spk 2.2s var(--e) .5s var(--n,infinite)}
+& .n-l{stroke-dasharray:1 2;animation:kinetic-fl .7s linear var(--n,infinite)}
+& .n-n{animation:kinetic-act 1.8s ease-in-out var(--d,0s) var(--n,infinite)}
+& .n-n:nth-of-type(-n+3){animation-delay:0s}
+& .n-n:nth-of-type(n+4){animation-delay:.35s}
+& .n-n:nth-of-type(6){animation-delay:.7s}
+& .c-d{animation:kinetic-dot3 1.2s ease-in-out var(--d,0s) var(--n,infinite)}
+& .wv>*{animation:kinetic-eq3 1s ease-in-out var(--d,0s) var(--n,infinite)}
+& .r-g{animation:kinetic-nod 2.4s ease-in-out var(--n,infinite)}
+& .r-p{animation:kinetic-ping 1.2s ease-out var(--n,infinite)}
+& .wp{animation:kinetic-spk 1.8s var(--e) var(--d,0s) var(--n,infinite)}
+& .pr-c{animation:kinetic-cur 2s steps(7) var(--n,infinite),kinetic-blink .6s steps(1) var(--n,infinite)}
+& .bn-l{transform-origin:100% 50%;animation:kinetic-br1 2s ease-in-out var(--n,infinite)}
+& .bn-r{transform-origin:0 50%;animation:kinetic-br2 2s ease-in-out var(--n,infinite)}
+& .bn-s{animation:kinetic-pp 2s var(--e) var(--d,0s) var(--n,infinite)}
+& .em-d{animation:kinetic-emg 2.2s var(--s) var(--d,0s) var(--n,infinite)}
+& .em-r{animation:kinetic-emr 2.2s ease-out var(--n,infinite)}
+& .em-c{animation:kinetic-pu2 2.2s ease-in-out var(--n,infinite)}
+& .rg-b{animation:kinetic-rgs 2s var(--s) var(--n,infinite)}
+& .tq{transform-origin:0 50%;animation:kinetic-tqi 2.4s var(--s) var(--d,0s) var(--n,infinite)}
+& .im-m{animation:kinetic-dr2 2s var(--s) var(--n,infinite)}
+& .im-s{animation:kinetic-ims 2s var(--e) var(--n,infinite)}
+& .im-p{animation:kinetic-pp 2s var(--e) .9s var(--n,infinite)}
+& .mm-p{stroke-dasharray:1.2 2.3;animation:kinetic-mmf .7s linear var(--n,infinite)}
+& .mm-c{animation:kinetic-mmc 1.6s var(--s) var(--n,infinite)}
+& .mm-b{animation:kinetic-thb 1.6s ease-in-out var(--n,infinite)}
+& .au-g{transform-origin:0 50%;animation:kinetic-aug 2s var(--s) var(--n,infinite)}
+& .au-k{animation:kinetic-auk 2s var(--e) var(--n,infinite)}
+& .vs-p{animation:kinetic-vsp 2.6s var(--s) var(--n,infinite)}
+& .vs-s{animation:kinetic-pp 2.6s var(--e) var(--d,0s) var(--n,infinite)}
+}
+@keyframes kinetic-oe2{0.00%{transform:translate(0.00px,0.00px) scale(1.00)}4.17%{transform:translate(-0.32px,0.98px) scale(1.08)}8.33%{transform:translate(-1.27px,1.90px) scale(1.15)}12.50%{transform:translate(-2.78px,2.69px) scale(1.21)}16.67%{transform:translate(-4.75px,3.29px) scale(1.26)}20.83%{transform:translate(-7.04px,3.67px) scale(1.29)}25.00%{transform:translate(-9.50px,3.80px) scale(1.30)}29.17%{transform:translate(-11.96px,3.67px) scale(1.29)}33.33%{transform:translate(-14.25px,3.29px) scale(1.26)}37.50%{transform:translate(-16.22px,2.69px) scale(1.21)}41.67%{transform:translate(-17.73px,1.90px) scale(1.15)}45.83%{transform:translate(-18.68px,0.98px) scale(1.08)}50.00%{transform:translate(-19.00px,0.00px) scale(1.00)}54.17%{transform:translate(-18.68px,-0.98px) scale(0.92)}58.33%{transform:translate(-17.73px,-1.90px) scale(0.85)}62.50%{transform:translate(-16.22px,-2.69px) scale(0.79)}66.67%{transform:translate(-14.25px,-3.29px) scale(0.74)}70.83%{transform:translate(-11.96px,-3.67px) scale(0.71)}75.00%{transform:translate(-9.50px,-3.80px) scale(0.70)}79.17%{transform:translate(-7.04px,-3.67px) scale(0.71)}83.33%{transform:translate(-4.75px,-3.29px) scale(0.74)}87.50%{transform:translate(-2.78px,-2.69px) scale(0.79)}91.67%{transform:translate(-1.27px,-1.90px) scale(0.85)}95.83%{transform:translate(-0.32px,-0.98px) scale(0.92)}100.00%{transform:translate(0.00px,-0.00px) scale(1.00)}}
+@keyframes kinetic-rp3{0%{transform:scale(.8);opacity:.8}100%{transform:scale(2.8);opacity:0}}
+@keyframes kinetic-tsb{0%,8%{transform:scale(0)}22%{transform:scale(1.4)}32%,80%{transform:scale(1)}92%,100%{transform:scale(0)}}
+@keyframes kinetic-tsc{0%,18%{transform:scale(.6);opacity:0}38%{transform:scale(1.08);opacity:1}50%,82%{transform:scale(1);opacity:1}94%,100%{transform:scale(.6);opacity:0}}
+@keyframes kinetic-tsd{0%,38%{transform:scale(0)}48%{transform:scale(1.6)}58%,78%{transform:scale(1)}90%,100%{transform:scale(0)}}
+@keyframes kinetic-tss{0%,62%{transform:scale(0) rotate(-40deg)}74%{transform:scale(1.4) rotate(0)}84%,90%{transform:scale(1)}98%,100%{transform:scale(0)}}
+@keyframes kinetic-inb{0%,6%{transform:scaleY(.15)}35%{transform:scaleY(1.12)}50%,85%{transform:scaleY(1)}100%{transform:scaleY(.15)}}
+@keyframes kinetic-pkt{0%{transform:translateX(0);opacity:0}8%{opacity:1}92%{opacity:1}100%{transform:translateX(14px);opacity:0}}
+@keyframes kinetic-stg{0%,30%,70%,100%{transform:scale(1)}48%{transform:scale(1.18)}}
+@keyframes kinetic-lsa{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+@keyframes kinetic-mic{0%,100%{transform:scale(1)}50%{transform:scale(1.08,1.03)}}
+.kinetic-icon .ls-w{opacity:0}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){
+& .ob-e{animation:kinetic-oe2 2s linear var(--d,0s) var(--n,infinite)}
+& .ob-w{animation:kinetic-rp3 1.6s ease-out var(--n,infinite)}
+& .ts-b{animation:kinetic-tsb 2.6s var(--e) var(--d,0s) var(--n,infinite)}
+& .ts-c{transform-origin:25% 100%;animation:kinetic-tsc 2.6s var(--e) var(--n,infinite)}
+& .ts-d{animation:kinetic-tsd 2.6s var(--e) var(--d,0s) var(--n,infinite)}
+& .ts-s{animation:kinetic-tss 2.6s var(--e) var(--n,infinite)}
+& .in-b{transform-origin:50% 100%;animation:kinetic-inb 2.4s var(--e) var(--d,0s) var(--n,infinite)}
+& .in-l{animation:kinetic-dr2 2.4s var(--s) .3s var(--n,infinite)}
+& .in-d{animation:kinetic-pn2 2.4s var(--s) .3s var(--n,infinite)}
+& .fw-p{animation:kinetic-pkt 1.8s ease-in-out var(--n,infinite)}
+& .fw-n{animation:kinetic-stg 1.8s ease-in-out var(--n,infinite)}
+& .pl-k{animation:kinetic-ck 2.4s var(--s) var(--d,0s) var(--n,infinite)}
+& .ls-m{animation:kinetic-mic 1.2s ease-in-out var(--n,infinite)}
+& .ls-w{animation:kinetic-lsa 1.4s ease-out var(--d,0s) var(--n,infinite)}
+}
+@keyframes kinetic-ela{0.0%{transform:translate(0.00px,0.00px) scale(1.00)}2.8%{transform:translate(-0.14px,0.66px) scale(1.05)}5.6%{transform:translate(-0.57px,1.30px) scale(1.10)}8.3%{transform:translate(-1.27px,1.90px) scale(1.15)}11.1%{transform:translate(-2.22px,2.44px) scale(1.19)}13.9%{transform:translate(-3.39px,2.91px) scale(1.23)}16.7%{transform:translate(-4.75px,3.29px) scale(1.26)}19.4%{transform:translate(-6.25px,3.57px) scale(1.28)}22.2%{transform:translate(-7.85px,3.74px) scale(1.30)}25.0%{transform:translate(-9.50px,3.80px) scale(1.30)}27.8%{transform:translate(-11.15px,3.74px) scale(1.30)}30.6%{transform:translate(-12.75px,3.57px) scale(1.28)}33.3%{transform:translate(-14.25px,3.29px) scale(1.26)}36.1%{transform:translate(-15.61px,2.91px) scale(1.23)}38.9%{transform:translate(-16.78px,2.44px) scale(1.19)}41.7%{transform:translate(-17.73px,1.90px) scale(1.15)}44.4%{transform:translate(-18.43px,1.30px) scale(1.10)}47.2%{transform:translate(-18.86px,0.66px) scale(1.05)}50.0%{transform:translate(-19.00px,0.00px) scale(1.00)}52.8%{transform:translate(-18.86px,-0.66px) scale(0.95)}55.6%{transform:translate(-18.43px,-1.30px) scale(0.90)}58.3%{transform:translate(-17.73px,-1.90px) scale(0.85)}61.1%{transform:translate(-16.78px,-2.44px) scale(0.81)}63.9%{transform:translate(-15.61px,-2.91px) scale(0.77)}66.7%{transform:translate(-14.25px,-3.29px) scale(0.74)}69.4%{transform:translate(-12.75px,-3.57px) scale(0.72)}72.2%{transform:translate(-11.15px,-3.74px) scale(0.70)}75.0%{transform:translate(-9.50px,-3.80px) scale(0.70)}77.8%{transform:translate(-7.85px,-3.74px) scale(0.70)}80.6%{transform:translate(-6.25px,-3.57px) scale(0.72)}83.3%{transform:translate(-4.75px,-3.29px) scale(0.74)}86.1%{transform:translate(-3.39px,-2.91px) scale(0.77)}88.9%{transform:translate(-2.22px,-2.44px) scale(0.81)}91.7%{transform:translate(-1.27px,-1.90px) scale(0.85)}94.4%{transform:translate(-0.57px,-1.30px) scale(0.90)}97.2%{transform:translate(-0.14px,-0.66px) scale(0.95)}100.0%{transform:translate(0.00px,-0.00px) scale(1.00)}}
+@keyframes kinetic-elb{0.0%{transform:translate(0.00px,0.00px) scale(1.00)}2.8%{transform:translate(-0.64px,0.20px) scale(1.05)}5.6%{transform:translate(-1.41px,0.15px) scale(1.10)}8.3%{transform:translate(-2.28px,-0.15px) scale(1.15)}11.1%{transform:translate(-3.23px,-0.70px) scale(1.19)}13.9%{transform:translate(-4.22px,-1.48px) scale(1.23)}16.7%{transform:translate(-5.22px,-2.47px) scale(1.26)}19.4%{transform:translate(-6.22px,-3.63px) scale(1.28)}22.2%{transform:translate(-7.17px,-4.93px) scale(1.30)}25.0%{transform:translate(-8.04px,-6.33px) scale(1.30)}27.8%{transform:translate(-8.82px,-7.78px) scale(1.30)}30.6%{transform:translate(-9.47px,-9.26px) scale(1.28)}33.3%{transform:translate(-9.97px,-10.70px) scale(1.26)}36.1%{transform:translate(-10.32px,-12.06px) scale(1.23)}38.9%{transform:translate(-10.50px,-13.31px) scale(1.19)}41.7%{transform:translate(-10.51px,-14.40px) scale(1.15)}44.4%{transform:translate(-10.34px,-15.31px) scale(1.10)}47.2%{transform:translate(-10.00px,-16.00px) scale(1.05)}50.0%{transform:translate(-9.50px,-16.45px) scale(1.00)}52.8%{transform:translate(-8.86px,-16.66px) scale(0.95)}55.6%{transform:translate(-8.09px,-16.61px) scale(0.90)}58.3%{transform:translate(-7.22px,-16.30px) scale(0.85)}61.1%{transform:translate(-6.27px,-15.75px) scale(0.81)}63.9%{transform:translate(-5.28px,-14.97px) scale(0.77)}66.7%{transform:translate(-4.28px,-13.99px) scale(0.74)}69.4%{transform:translate(-3.28px,-12.83px) scale(0.72)}72.2%{transform:translate(-2.33px,-11.53px) scale(0.70)}75.0%{transform:translate(-1.46px,-10.13px) scale(0.70)}77.8%{transform:translate(-0.68px,-8.67px) scale(0.70)}80.6%{transform:translate(-0.03px,-7.20px) scale(0.72)}83.3%{transform:translate(0.47px,-5.76px) scale(0.74)}86.1%{transform:translate(0.82px,-4.39px) scale(0.77)}88.9%{transform:translate(1.00px,-3.15px) scale(0.81)}91.7%{transform:translate(1.01px,-2.05px) scale(0.85)}94.4%{transform:translate(0.84px,-1.15px) scale(0.90)}97.2%{transform:translate(0.50px,-0.45px) scale(0.95)}100.0%{transform:translate(0.00px,-0.00px) scale(1.00)}}
+@keyframes kinetic-elc{0.0%{transform:translate(-0.00px,0.00px) scale(1.00)}2.8%{transform:translate(-0.50px,-0.45px) scale(1.05)}5.6%{transform:translate(-0.84px,-1.15px) scale(1.10)}8.3%{transform:translate(-1.01px,-2.05px) scale(1.15)}11.1%{transform:translate(-1.00px,-3.15px) scale(1.19)}13.9%{transform:translate(-0.82px,-4.39px) scale(1.23)}16.7%{transform:translate(-0.48px,-5.76px) scale(1.26)}19.4%{transform:translate(0.03px,-7.20px) scale(1.28)}22.2%{transform:translate(0.68px,-8.67px) scale(1.30)}25.0%{transform:translate(1.46px,-10.13px) scale(1.30)}27.8%{transform:translate(2.33px,-11.53px) scale(1.30)}30.6%{transform:translate(3.28px,-12.83px) scale(1.28)}33.3%{transform:translate(4.27px,-13.99px) scale(1.26)}36.1%{transform:translate(5.28px,-14.97px) scale(1.23)}38.9%{transform:translate(6.27px,-15.75px) scale(1.19)}41.7%{transform:translate(7.22px,-16.30px) scale(1.15)}44.4%{transform:translate(8.09px,-16.61px) scale(1.10)}47.2%{transform:translate(8.86px,-16.66px) scale(1.05)}50.0%{transform:translate(9.50px,-16.45px) scale(1.00)}52.8%{transform:translate(10.00px,-16.00px) scale(0.95)}55.6%{transform:translate(10.34px,-15.31px) scale(0.90)}58.3%{transform:translate(10.51px,-14.40px) scale(0.85)}61.1%{transform:translate(10.50px,-13.31px) scale(0.81)}63.9%{transform:translate(10.32px,-12.06px) scale(0.77)}66.7%{transform:translate(9.97px,-10.70px) scale(0.74)}69.4%{transform:translate(9.47px,-9.26px) scale(0.72)}72.2%{transform:translate(8.82px,-7.78px) scale(0.70)}75.0%{transform:translate(8.04px,-6.33px) scale(0.70)}77.8%{transform:translate(7.17px,-4.93px) scale(0.70)}80.6%{transform:translate(6.22px,-3.63px) scale(0.72)}83.3%{transform:translate(5.22px,-2.47px) scale(0.74)}86.1%{transform:translate(4.22px,-1.48px) scale(0.77)}88.9%{transform:translate(3.23px,-0.70px) scale(0.81)}91.7%{transform:translate(2.28px,-0.15px) scale(0.85)}94.4%{transform:translate(1.41px,0.15px) scale(0.90)}97.2%{transform:translate(0.64px,0.20px) scale(0.95)}100.0%{transform:translate(0.00px,0.00px) scale(1.00)}}
+@keyframes kinetic-agt{0%,10%{transform:rotate(0)}50%,100%{transform:rotate(60deg)}}
+@keyframes kinetic-agr{to{transform:rotate(-60deg)}}
+@keyframes kinetic-agl{0%,12%{transform:none}25%,40%{transform:translate(1.7px,-.9px)}55%,70%{transform:translate(-1.7px,.9px)}85%,100%{transform:none}}
+@keyframes kinetic-twst{0%,100%{transform:scaleY(1)}50%{transform:scaleY(-1)}}
+.kinetic-icon .hx-p{stroke-dasharray:.14 .86;stroke-width:2.6;opacity:0}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){
+& .el-a{animation:kinetic-ela 2.2s linear var(--n,infinite)}
+& .el-b{animation:kinetic-elb 2.2s linear -.73s var(--n,infinite)}
+& .el-c{animation:kinetic-elc 2.2s linear -1.47s var(--n,infinite)}
+& .ag-s{animation:kinetic-agt 2s var(--s) var(--n,infinite)}
+& .ag-r{animation:kinetic-agr 1.2s linear var(--n,infinite)}
+& .ag-c{animation:kinetic-agl 2.4s var(--s) var(--n,infinite)}
+& .hx-g{animation:kinetic-twst 2.8s var(--s) var(--n,infinite)}
+& .hx-p{opacity:1;animation:kinetic-lp 1.2s linear var(--d,0s) var(--n,infinite)}
+& .hx-n{animation:kinetic-pu2 1.4s ease-in-out var(--n,infinite)}
+}
+@keyframes kinetic-ikd{0%{transform:translateY(-7px);opacity:0}30%{opacity:1}55%{transform:translateY(2.5px)}70%,100%{transform:translateY(0);opacity:1}}
+@keyframes kinetic-ikt{0%,50%{transform:scale(1)}58%{transform:scale(1.06,.9)}72%,100%{transform:scale(1)}}
+@keyframes kinetic-rfl{0%,10%,60%,100%{stroke:currentColor}20%,40%{stroke:var(--a2)}}
+@keyframes kinetic-rfm{0%{transform:translate(-5px,-8.5px)}30%{transform:translate(-5px,-5px)}60%{transform:translate(-5px,-1.5px)}100%{transform:translate(0,0)}}
+@keyframes kinetic-wsm{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.08)}}
+@keyframes kinetic-efl{0%,6%{stroke-dashoffset:1}85%,92%{stroke-dashoffset:0}100%{stroke-dashoffset:1}}
+@keyframes kinetic-efp{0%,6%{transform:translate(0,0)}20%{transform:translate(2.4px,-1px)}35%{transform:translate(4.8px,.8px)}50%{transform:translate(7.2px,-1px)}65%{transform:translate(9.6px,.8px)}85%,92%{transform:translate(12px,0)}100%{transform:translate(0,0)}}
+@keyframes kinetic-tcl{0%,100%{transform:translateX(0)}35%,60%{transform:translateX(1.8px)}}
+@keyframes kinetic-tcr{0%,100%{transform:translateX(0)}35%,60%{transform:translateX(-1.8px)}}
+@keyframes kinetic-tcb{0%,20%{transform:scale(1);opacity:.5}40%{transform:scale(1.6);opacity:1}60%,100%{transform:scale(1);opacity:1}}
+@keyframes kinetic-dfm{0%,15%,90%,100%{opacity:1;transform:scaleX(1)}35%,70%{opacity:0;transform:scaleX(0)}}
+@keyframes kinetic-dfa{0%,10%,100%{transform:scaleX(.2);opacity:.2}40%,85%{transform:scaleX(1);opacity:1}}
+@keyframes kinetic-teb{0%{transform:translateY(2px) scale(.5);opacity:0}30%{opacity:1}100%{transform:translateY(-7px) scale(1.1);opacity:0}}
+@keyframes kinetic-aps{0%,15%,85%,100%{transform:translateY(0) rotate(0)}35%,65%{transform:translateY(-3px) rotate(-16deg)}}
+@keyframes kinetic-cxf{0%,100%{transform:scaleY(.15)}45%,55%{transform:scaleY(1)}75%{transform:scaleY(.5)}}
+@keyframes kinetic-dnr{0%,60%{transform:scale(.5);opacity:0}75%{transform:scale(1);opacity:1}100%{transform:scale(1.25);opacity:0}}
+@keyframes kinetic-rtg{0%{transform:rotate(0)}60%,100%{transform:rotate(-360deg)}}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){
+& .ik-a{animation:kinetic-ikd 1.8s var(--s) var(--n,infinite)}
+& .ik-t{transform-origin:50% 100%;animation:kinetic-ikt 1.8s var(--s) var(--n,infinite)}
+& .ik-w{animation:kinetic-rp2 1.8s ease-out var(--n,infinite)}
+& .rf-l{animation:kinetic-rfl 2.4s ease-in-out var(--d,0s) var(--n,infinite)}
+& .rf-m{animation:kinetic-rfm 2.4s var(--s) var(--n,infinite)}
+& .ws-m{animation:kinetic-wsm 2.4s linear var(--d,0s) var(--n,infinite)}
+& .ws-d{animation:kinetic-pn2 2.4s var(--s) var(--n,infinite)}
+& .ef-l{animation:kinetic-efl 2.2s linear var(--n,infinite)}
+& .ef-p{animation:kinetic-efp 2.2s linear var(--n,infinite)}
+& .tc-l{animation:kinetic-tcl 1.6s var(--e) var(--n,infinite)}
+& .tc-r{animation:kinetic-tcr 1.6s var(--e) var(--n,infinite)}
+& .tc-b{animation:kinetic-tcb 1.6s var(--e) var(--n,infinite)}
+& .dl-l{animation:kinetic-dr2 2s var(--s) var(--n,infinite)}
+& .dl-c{animation:kinetic-pn2 2s var(--s) var(--d,0s) var(--n,infinite)}
+& .df-m{animation:kinetic-dfm 2.2s var(--s) var(--n,infinite)}
+& .df-p{animation:kinetic-pn2 2.2s var(--s) var(--n,infinite)}
+& .df-a{transform-origin:0 50%;animation:kinetic-dfa 2.2s var(--s) var(--n,infinite)}
+& .te-b{animation:kinetic-teb 1.6s ease-out var(--d,0s) var(--n,infinite)}
+& .te-w{animation:kinetic-tilt2 2.2s ease-in-out var(--n,infinite)}
+& .ap-s{transform-origin:15% 100%;animation:kinetic-aps 2.2s var(--e) var(--n,infinite)}
+& .ap-k{animation:kinetic-pu2 2.2s ease-in-out var(--n,infinite)}
+& .cx-f{transform-origin:50% 100%;animation:kinetic-cxf 2.6s var(--s) var(--n,infinite)}
+& .af-a{animation:kinetic-pp 2s var(--e) var(--n,infinite)}
+& .af-b{transform-origin:0 50%;animation:kinetic-tqi 2s var(--s) var(--d,0s) var(--n,infinite)}
+& .af-s{animation:kinetic-tss 2s var(--e) var(--n,infinite)}
+& .rt-g{animation:kinetic-rtg 1.8s var(--s) var(--n,infinite)}
+& .rt-d{animation:kinetic-pu2 1.8s ease-in-out var(--n,infinite)}
+& .dn-c{animation:kinetic-dr2 2s var(--s) var(--n,infinite)}
+& .dn-k{animation:kinetic-ck 2s var(--s) var(--n,infinite)}
+& .dn-r{animation:kinetic-dnr 2s var(--e) var(--n,infinite)}
+}
+@keyframes kinetic-ers{0%,100%{transform:translateX(0)}10%,30%,50%{transform:translateX(-2px)}20%,40%,60%{transform:translateX(2px)}70%{transform:none}}
+@keyframes kinetic-stq{0%,100%{transform:scale(1)}40%{transform:scale(.7)}60%{transform:scale(1.08)}}
+@keyframes kinetic-psb{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.55)}}
+@keyframes kinetic-atw{0%,100%{transform:rotate(0)}30%{transform:rotate(-14deg)}60%{transform:rotate(8deg)}}
+@keyframes kinetic-pmk{0%,15%,100%{transform:translateX(0)}45%,70%{transform:translateX(8px)}}
+@keyframes kinetic-pmf{0%,15%,100%{transform:scaleX(0)}45%,70%{transform:scaleX(1)}}
+@keyframes kinetic-rlg{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(180deg)}}
+@keyframes kinetic-rls{0%{transform:translateY(-3px);opacity:0}30%{opacity:1}100%{transform:translateY(4px);opacity:0}}
+.kinetic-icon .pm-f{transform:scaleX(0)}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){
+& .er-t{animation:kinetic-ers 1.4s ease-in-out var(--n,infinite)}
+& .er-d{animation:kinetic-pu2 1.4s ease-in-out var(--n,infinite)}
+& .st-r{animation:kinetic-dr2 1.8s var(--s) var(--n,infinite)}
+& .st-q{animation:kinetic-stq 1.8s var(--e) var(--n,infinite)}
+& .ps-a{animation:kinetic-psb 1.6s ease-in-out var(--n,infinite)}
+& .ps-b{animation:kinetic-psb 1.6s ease-in-out .8s var(--n,infinite)}
+& .at-c{animation:kinetic-atw 1.8s var(--s) var(--n,infinite)}
+& .sr-q{animation:kinetic-pp 2s var(--e) var(--n,infinite)}
+& .sr-l{transform-origin:0 50%;animation:kinetic-tqi 2s var(--s) var(--n,infinite)}
+& .sr-b{animation:kinetic-pn2 2s var(--s) var(--n,infinite)}
+& .sv-b{animation:kinetic-shp 1.8s var(--e) var(--n,infinite)}
+& .sv-k{animation:kinetic-ck 1.8s var(--s) var(--n,infinite)}
+& .pm-k{animation:kinetic-pmk 2.2s var(--s) var(--n,infinite)}
+& .pm-f{transform-origin:0 50%;animation:kinetic-pmf 2.2s var(--s) var(--n,infinite)}
+& .rl-g{animation:kinetic-rlg 2.4s var(--s) var(--n,infinite)}
+& .rl-s{animation:kinetic-rls 1.2s linear var(--n,infinite)}
+}
+@keyframes kinetic-kx1{0%{transform:translateY(-3px)}45%{transform:translateY(8px)}55%{transform:translateY(8.5px) scale(1.3,.7)}85%,100%{transform:translateY(0)}}
+@keyframes kinetic-kb1{0%,40%,100%{transform:scaleY(1)}55%{transform:scaleY(.85)}}
+@keyframes kinetic-kx2{from{transform:translateX(0)}to{transform:translateX(15px)}}
+@keyframes kinetic-kx3{0%,100%{opacity:.25}30%{opacity:1}60%{opacity:.25}}
+@keyframes kinetic-kx4{0%{transform:translate(0,0)}20%{transform:translate(5px,0)}30%{transform:translate(5px,-5px)}50%{transform:translate(10px,-5px)}60%{transform:translate(10px,-10px)}85%,100%{transform:translate(16px,-10px)}}
+@keyframes kinetic-kbl{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes kinetic-kx7{0%,10%,100%{transform:translateX(0)}45%,70%{transform:translateX(9px)}}
+@keyframes kinetic-kx8d{0%{transform:translateX(0)}70%,100%{transform:translateX(16px)}}
+@keyframes kinetic-kx8t{0%{transform:scaleY(1);stroke:currentColor}8%{transform:scaleY(1.6);stroke:var(--a2)}25%,100%{transform:scaleY(1);stroke:currentColor}}
+@keyframes kinetic-kx9a{0%,100%{transform:translateX(0)}50%{transform:translateX(-3px)}}
+@keyframes kinetic-kx9b{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
+@keyframes kinetic-kx9l{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.25)}}
+@keyframes kinetic-kx10l{0%,15%,85%,100%{transform:translateX(0)}40%,65%{transform:translateX(-3px)}}
+@keyframes kinetic-kx10r{0%,15%,85%,100%{transform:translateX(0)}40%,65%{transform:translateX(3px)}}
+@keyframes kinetic-kx11a{0%,100%{transform:translateY(0) scaleX(1)}50%{transform:translateY(3px) scaleX(.6)}}
+@keyframes kinetic-kx11c{0%,100%{transform:translateY(0) scaleX(1)}50%{transform:translateY(-3px) scaleX(.6)}}
+@keyframes kinetic-kx12f{0%,10%{transform:scale(.2)}40%{transform:scale(1.25)}60%,85%{transform:scale(1)}100%{transform:scale(.2)}}
+@keyframes kinetic-kx12c{0%,100%{transform:scale(1)}40%{transform:scale(.88)}}
+@keyframes kinetic-kx14c{0%,5%{transform:scale(.15)}35%{transform:scale(1.12)}50%,85%{transform:scale(1)}100%{transform:scale(.15)}}
+.kinetic-icon .x14-w{opacity:0}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){
+& .x1-d{animation:kinetic-kx1 1.6s var(--s) var(--n,infinite)}
+& .x1-b{transform-origin:50% 100%;animation:kinetic-kb1 1.6s var(--s) var(--n,infinite)}
+& .x2-s{animation:kinetic-kx2 1.6s var(--s) var(--n,infinite) alternate}
+& .x3-a{animation:kinetic-kx3 1.6s ease-in-out var(--n,infinite)}
+& .x3-b{animation:kinetic-kx3 1.6s ease-in-out .3s var(--n,infinite)}
+& .x3-d{animation:kinetic-pu2 1.6s ease-in-out var(--n,infinite)}
+& .x4-d{animation:kinetic-kx4 2.4s var(--s) var(--n,infinite)}
+& .x5-s{animation:kinetic-emg 2s var(--s) var(--d,0s) var(--n,infinite)}
+& .x6-c{animation:kinetic-kbl .7s steps(1) var(--n,infinite)}
+& .x6-g{transform-origin:0 50%;animation:kinetic-tqi 2s var(--s) var(--d,0s) var(--n,infinite)}
+& .x7-d{animation:kinetic-kx7 1.8s var(--s) var(--n,infinite)}
+& .x8-d{animation:kinetic-kx8d 2s var(--s) var(--n,infinite)}
+& .x8-t{animation:kinetic-kx8t 2s ease-in-out var(--d,0s) var(--n,infinite)}
+& .x9-a{animation:kinetic-kx9a 2s var(--s) var(--n,infinite)}
+& .x9-b{animation:kinetic-kx9b 2s var(--s) var(--n,infinite)}
+& .x9-l{animation:kinetic-kx9l 2s var(--s) var(--n,infinite)}
+& .x10-l{animation:kinetic-kx10l 2.2s var(--e) var(--n,infinite)}
+& .x10-r{animation:kinetic-kx10r 2.2s var(--e) var(--n,infinite)}
+& .x10-d{animation:kinetic-pu2 2.2s ease-in-out var(--n,infinite)}
+& .x11-a{animation:kinetic-kx11a 2s var(--s) var(--n,infinite)}
+& .x11-c{animation:kinetic-kx11c 2s var(--s) var(--n,infinite)}
+& .x11-b{animation:kinetic-pu2 2s ease-in-out var(--n,infinite)}
+& .x12-f{animation:kinetic-kx12f 2.2s var(--e) var(--n,infinite)}
+& .x12-c{animation:kinetic-kx12c 2.2s ease-in-out var(--n,infinite)}
+& .x13-g{animation:kinetic-rtg 1.8s var(--s) var(--n,infinite)}
+& .x13-d{animation:kinetic-pu2 1.8s ease-in-out var(--n,infinite)}
+& .x14-c{animation:kinetic-kx14c 2.2s var(--e) var(--n,infinite)}
+& .x14-k{animation:kinetic-ck 2.2s var(--s) var(--n,infinite)}
+& .x14-w{animation:kinetic-rp3 2.2s ease-out 1s var(--n,infinite)}
+}
+.kinetic-icon .ac{stroke:var(--k)}
+.kinetic-icon .fa{fill:var(--k)}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon) .ic *{will-change:transform}
+.grid .t{border:1px solid var(--ln);border-radius:18px;box-shadow:none;padding-top:22px;background:var(--sf);transition:transform .2s var(--s),box-shadow .2s,border-color .2s}
+.grid .t:active{transform:scale(.97)}
+@media(hover:hover){.grid .t:hover{color:var(--tx);border-color:var(--k);transform:translateY(-2px);box-shadow:0 10px 22px -12px color-mix(in srgb,var(--k) 60%,transparent)}}
+.stage{padding:30px 8px 20px}
+.nav{padding:6px;gap:2px;border-radius:999px;box-shadow:0 12px 28px -16px color-mix(in srgb,var(--tx) 45%,transparent)}
+.nav .t{width:auto;height:50px;padding:0 11px;flex-direction:row;gap:0;border-radius:999px}
+.nav .t em{font-style:normal;font-size:.8rem;font-weight:600;max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .45s var(--s),opacity .3s,margin .45s var(--s)}
+.nav .t.on em{max-width:70px;opacity:1;margin-left:6px}
+.nav .ic{width:24px;height:24px}
+.pill{top:6px;height:50px;border-radius:999px;transition:none}
+.bd{top:10px;right:10px}
+.run{padding:18px;gap:18px;border-radius:26px}
+.run .t{border:0;background:color-mix(in srgb,var(--ac) 12%,var(--sf));border-radius:22px;width:92px;padding:20px 6px}
+.run .ic{animation:kinetic-swi .5s var(--e)}
+@keyframes kinetic-swi{from{transform:scale(.55) rotate(-14deg);opacity:0}}
+.run small{display:block;color:var(--ac);font-size:.74rem;font-weight:700}
+.dots{display:flex;gap:4px;margin-top:12px}
+.dots i{flex:1;height:4px;border-radius:4px;background:var(--ln);transition:background .4s var(--s)}
+.dots i.d{background:color-mix(in srgb,var(--ac) 40%,transparent)}
+.dots i.c{background:var(--ac)}
+.pn-r{opacity:0}
+@keyframes kinetic-wfp{0%,100%{opacity:.25}35%,55%{opacity:1}}
+@keyframes kinetic-chg{0%{transform:scaleX(.12)}65%,100%{transform:scaleX(1)}}
+@keyframes kinetic-ulk{0%,12%{transform:translateY(0) rotate(0)}32%,62%{transform:translateY(-3px) rotate(22deg)}85%,100%{transform:translateY(0) rotate(0)}}
+@keyframes kinetic-rpe{0%,30%{transform:scale(.3);opacity:0}42%{opacity:.9}100%{transform:scale(2.2);opacity:0}}
+@keyframes kinetic-shu{0%,40%,100%{transform:scale(1)}50%{transform:scale(.5)}65%{transform:scale(1.15)}80%{transform:scale(1)}}
+@keyframes kinetic-fls{0%,45%,80%,100%{opacity:.25;transform:scale(1)}52%{opacity:1;transform:scale(1.8)}}
+@keyframes kinetic-dla{0%{transform:translateY(-5px);opacity:0}35%{transform:translateY(0);opacity:1}60%{transform:translateY(3px)}80%,100%{transform:translateY(0);opacity:1}}
+@keyframes kinetic-trb{0%,55%{transform:translateY(0)}65%{transform:translateY(1.2px)}80%,100%{transform:translateY(0)}}
+@keyframes kinetic-sr{to{transform:rotate(360deg)}}
+@keyframes kinetic-tgk{0%,15%{transform:translateX(0)}35%{transform:translateX(9.5px)}42%,70%{transform:translateX(8.5px)}85%{transform:translateX(-1px)}95%,100%{transform:translateX(0)}}
+@keyframes kinetic-tgf{0%,15%,90%,100%{fill:color-mix(in srgb,var(--k) 20%,transparent)}35%,70%{fill:var(--k)}}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){
+& .wf{animation:kinetic-wfp 1.6s ease-in-out var(--d,0s) var(--n,infinite)}
+& .bt-f{transform-origin:0 50%;animation:kinetic-chg 2s var(--s) var(--n,infinite)}
+& .lk-s{transform-origin:100% 100%;animation:kinetic-ulk 2.2s var(--e) var(--n,infinite)}
+& .pn-b{animation:kinetic-drp 1.8s ease-out var(--n,infinite)}
+& .pn-r{animation:kinetic-rpe 1.8s ease-out var(--n,infinite)}
+& .cm-l{animation:kinetic-shu 1.8s var(--s) var(--n,infinite)}
+& .cm-f{animation:kinetic-fls 1.8s var(--n,infinite)}
+& .dl-a{animation:kinetic-dla 1.6s var(--s) var(--n,infinite)}
+& .dl-t{animation:kinetic-trb 1.6s var(--s) var(--n,infinite)}
+& .sy-g{animation:kinetic-sr 1.6s var(--s) var(--n,infinite)}
+& .tg-k{animation:kinetic-tgk 2.2s var(--s) var(--n,infinite)}
+& .tg-t{animation:kinetic-tgf 2.2s var(--s) var(--n,infinite)}
+}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){--k:var(--aa)}
+main:not([data-state=success],[data-state=error]) :is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon) .ic{color:var(--al)}
+@keyframes kinetic-vwa{0%{opacity:0;transform:translateX(-3px) scale(.7)}40%,80%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes kinetic-spkx{0%,100%{transform:scale(1)}15%{transform:scale(1.1)}35%{transform:scale(1)}}
+@keyframes kinetic-bea{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-2px) rotate(-5deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-1.5px) rotate(5deg)}}
+@keyframes kinetic-sqh{0%,100%{transform:scale(1)}30%{transform:scale(1.2,.8)}}
+@keyframes kinetic-vib{0%,100%{transform:translateX(0)}20%{transform:translateX(-.7px)}40%{transform:translateX(.7px)}60%{transform:translateX(-.5px)}80%{transform:translateX(.5px)}}
+@keyframes kinetic-pw{0%{transform:translateX(0);opacity:1}65%{transform:translateX(14px)}90%{transform:translateX(14px);opacity:1}100%{transform:translateX(14px);opacity:0}}
+@keyframes kinetic-pl{0%{stroke-dashoffset:1;opacity:1}65%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes kinetic-lyu{0%,100%{transform:translateY(0)}30%,60%{transform:translateY(-2px)}}
+@keyframes kinetic-lyd{0%,100%{transform:translateY(0)}30%,60%{transform:translateY(2px)}}
+@keyframes kinetic-crp{0%,100%{transform:translate(0,0)}40%,70%{transform:translate(var(--x),var(--y))}}
+@keyframes kinetic-cfp{0%,100%{transform:scale(.8);opacity:.5}40%,70%{transform:scale(1.1);opacity:1}}
+@keyframes kinetic-gfa{0%,15%,60%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-4px) rotate(-6deg)}}
+@keyframes kinetic-cfa{0%,30%{opacity:0;transform:translateY(4px) scale(0)}50%{opacity:1;transform:translateY(0) scale(1)}85%{opacity:1;transform:translateY(-3px) scale(1)}100%{opacity:0}}
+@keyframes kinetic-rgg{0%,100%{transform:scaleY(1)}25%{transform:scaleY(1.3)}}
+@keyframes kinetic-cah{0%,10%{transform:translateX(-4px)}28%,45%{transform:translateX(0)}65%,80%{transform:translateX(4px)}100%{transform:translateX(-4px)}}
+@keyframes kinetic-hgu{0%,5%{transform:scaleY(1)}70%,100%{transform:scaleY(0)}}
+@keyframes kinetic-hgv{0%,5%{transform:scaleY(0)}70%,100%{transform:scaleY(1)}}
+@keyframes kinetic-hgs{0%,5%,68%{opacity:1}72%,100%{opacity:0}}
+@keyframes kinetic-hgf{0%,76%{transform:rotate(0)}92%,100%{transform:rotate(180deg)}}
+@keyframes kinetic-fow{0%,100%{transform:skewX(0) scaleY(1)}40%,65%{transform:skewX(-12deg) scaleY(.82)}}
+@keyframes kinetic-fou{0%,100%{transform:translateY(0)}40%,65%{transform:translateY(-3px)}}
+@keyframes kinetic-trz{0%,10%,80%,100%{transform:translate(0,0) rotate(0)}30%,60%{transform:translate(-1px,-3px) rotate(-18deg)}}
+@keyframes kinetic-rnf{0%{transform:translateY(-3px);opacity:0}30%{opacity:1}100%{transform:translateY(4px);opacity:0}}
+@keyframes kinetic-snq{0%{transform:rotate(0) scale(1)}50%{transform:rotate(45deg) scale(1.12)}100%{transform:rotate(90deg) scale(1)}}
+.mcr,.gfc{opacity:0}
+:is(.kinetic-icon:is(.h,:focus-visible,.on),:is(button:not(:disabled),a,[role=button],.navbar-item,.workbench-tab,.policy-tag-chip,.nav-toggle-btn,.control-btn,.suggestion-card,.chat-session-item,.accent-swatch-btn):is(:hover,:focus-visible) .kinetic-icon){
+& .vs{transform-origin:0 50%;animation:kinetic-spkx 1.2s ease-out var(--n,infinite)}
+& .vw{animation:kinetic-vwa 1.4s ease-out var(--d,0s) var(--n,infinite)}
+& .mug{animation:kinetic-bea 1.2s ease-in-out var(--n,infinite)}
+& .mua{animation:kinetic-sqh 1.2s ease-in-out var(--n,infinite)}
+& .mub{animation:kinetic-sqh 1.2s ease-in-out .3s var(--n,infinite)}
+& .mcc{animation:kinetic-vib .35s linear var(--n,infinite)}
+& .mcr{animation:kinetic-rp2 1.6s ease-out var(--n,infinite)}
+& .plb{animation:kinetic-tilt2 2.4s ease-in-out var(--n,infinite)}
+& .pld{animation:kinetic-pp 1.6s var(--e) var(--d,0s) var(--n,infinite)}
+& .peg{animation:kinetic-pw 2.2s linear var(--n,infinite)}
+& .pel{animation:kinetic-pl 2.2s linear var(--n,infinite)}
+& .lyt{animation:kinetic-lyu 1.8s var(--e) var(--n,infinite)}
+& .lyb{animation:kinetic-lyd 1.8s var(--e) var(--n,infinite)}
+& .crn{animation:kinetic-crp 1.8s var(--e) var(--n,infinite)}
+& .crr{animation:kinetic-cfp 1.8s var(--e) var(--n,infinite)}
+& .gfl{animation:kinetic-gfa 2s var(--e) var(--n,infinite)}
+& .gfc{animation:kinetic-cfa 2s ease-out var(--d,0s) var(--n,infinite)}
+& .car{transform-origin:50% 100%;animation:kinetic-rgg 1.6s var(--e) var(--n,infinite)}
+& .cad{animation:kinetic-cah 2.4s var(--e) var(--n,infinite)}
+& .ckm{animation:kinetic-sr 2s linear var(--n,infinite)}
+& .ckh{animation:kinetic-sr 6s linear var(--n,infinite)}
+& .hgg{animation:kinetic-hgf 3s var(--e) var(--n,infinite)}
+& .hgt{transform-origin:50% 100%;animation:kinetic-hgu 3s linear var(--n,infinite)}
+& .hgb{transform-origin:50% 100%;animation:kinetic-hgv 3s linear var(--n,infinite)}
+& .hgs{animation:kinetic-hgs 3s linear var(--n,infinite)}
+& .snr{animation:kinetic-snq 2.4s var(--s) var(--n,infinite)}
+& .snc{animation:kinetic-pu2 1.6s ease-in-out var(--n,infinite)}
+& .mng{animation:kinetic-tilt2 2.4s ease-in-out var(--n,infinite)}
+& .mns{animation:kinetic-tw 1.4s ease-in-out var(--d,0s) var(--n,infinite)}
+& .rnc{animation:kinetic-cdb 1.6s ease-in-out var(--n,infinite)}
+& .rnd{animation:kinetic-rnf 1s ease-in var(--d,0s) var(--n,infinite)}
+& .fof{transform-origin:50% 100%;animation:kinetic-fow 2s var(--e) var(--n,infinite)}
+& .fop{animation:kinetic-fou 2s var(--e) var(--n,infinite)}
+& .trl{transform-origin:0 100%;animation:kinetic-trz 2s var(--e) var(--n,infinite)}
+}

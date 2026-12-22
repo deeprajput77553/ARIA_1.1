@@ -57,9 +57,57 @@ $tabCond = New-Object System.Windows.Automation.PropertyCondition(
     [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
     [System.Windows.Automation.ControlType]::TabItem
 )
+$editCond = New-Object System.Windows.Automation.PropertyCondition(
+    [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+    [System.Windows.Automation.ControlType]::Edit
+)
+
+function Get-WindowAddressUrl($win) {
+    try {
+        $edits = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $editCond)
+        foreach ($ed in $edits) {
+            try {
+                $vp = $null
+                if ($ed.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
+                    $v = ($vp.Current.Value | Out-String).Trim()
+                    if ($v -and ($v -match '^(https?://|localhost|[\w.-]+\.[a-z]{2,})' -or ($ed.Current.Name -match 'address|search|url'))) {
+                        return $v
+                    }
+                }
+            } catch {}
+        }
+    } catch {}
+    return ''
+}
+
+function Select-TabAndActivate($hwnd, $selPat, $hasBounds, $background, $prevFg) {
+    if (-not $background) {
+        if ([AriaWinTab]::IsIconic($hwnd)) {
+            [void][AriaWinTab]::ShowWindow($hwnd, 9) # SW_RESTORE
+            Start-Sleep -Milliseconds 150
+        }
+        [void][AriaWinTab]::BringWindowToTop($hwnd)
+        [void][AriaWinTab]::SetForegroundWindow($hwnd)
+        Start-Sleep -Milliseconds 150
+    }
+    $used = 'none'
+    if ($selPat) {
+        $selPat.Select()
+        $used = 'SelectionItemPattern'
+    } elseif ($hasBounds -and -not $background) {
+        $used = 'bounds'
+    }
+    if ($background -and $prevFg -ne [IntPtr]::Zero -and $prevFg -ne $hwnd) {
+        [void][AriaWinTab]::SetForegroundWindow($prevFg)
+    }
+    return $used
+}
 
 $tabs = @()
 $switched = $null
+$normQuery = ($query -replace '^https?://', '' -replace '/+$', '')
+$looksLikeUrlQuery = ($normQuery -match '[\w.-]+\.[a-z]{2,}(/|\?|$)')
+$windowProbeRecords = @()
 
 $topWindows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $winCond)
 foreach ($win in $topWindows) {
@@ -92,6 +140,9 @@ foreach ($win in $topWindows) {
             } catch {}
         }
 
+        $winUrl = Get-WindowAddressUrl $win
+        $origSelectedPat = $null
+        $unselectedTabPats = @()
         $tabItems = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $tabCond)
         foreach ($ti in $tabItems) {
             try {
@@ -102,12 +153,14 @@ foreach ($win in $topWindows) {
                 $selPat = $null
                 if ($ti.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$selPat)) {
                     $isSelected = [bool]$selPat.Current.IsSelected
+                    if ($isSelected -and -not $origSelectedPat) { $origSelectedPat = $selPat }
                 }
 
                 $r = $ti.Current.BoundingRectangle
                 $hasBounds = -not ([double]::IsInfinity($r.Left) -or [double]::IsNaN($r.Left) -or $r.Width -le 2 -or $r.Height -le 2)
                 $cx = if ($hasBounds) { [int][Math]::Round($r.Left + $r.Width / 2.0) } else { $null }
                 $cy = if ($hasBounds) { [int][Math]::Round($r.Top + $r.Height / 2.0) } else { $null }
+                $tabUrl = if ($isSelected -and $winUrl) { $winUrl } else { '' }
 
                 $entry = @{
                     browser = $browser
@@ -116,33 +169,18 @@ foreach ($win in $topWindows) {
                     minimized = $isMinimized
                     isPrivate = $isPrivate
                     name = $name
+                    url = $tabUrl
                     isSelected = $isSelected
                     centerX = $cx
                     centerY = $cy
                 }
                 $tabs += $entry
 
-                if ($mode -eq 'switch' -and -not $switched -and $query -and $name.ToLower().Contains($query)) {
-                    if (-not $background) {
-                        if ([AriaWinTab]::IsIconic($hwnd)) {
-                            [void][AriaWinTab]::ShowWindow($hwnd, 9) # SW_RESTORE
-                            Start-Sleep -Milliseconds 150
-                        }
-                        [void][AriaWinTab]::BringWindowToTop($hwnd)
-                        [void][AriaWinTab]::SetForegroundWindow($hwnd)
-                        Start-Sleep -Milliseconds 150
-                    }
+                $urlMatchedSelected = ($isSelected -and $winUrl -and $normQuery -and (($winUrl.ToLower() -replace '^https?://', '').Contains($normQuery)))
+                $titleMatched = ($normQuery -and $name.ToLower().Contains($normQuery)) -or ($query -and $name.ToLower().Contains($query))
 
-                    $used = 'none'
-                    if ($selPat) {
-                        $selPat.Select()
-                        $used = 'SelectionItemPattern'
-                    } elseif ($hasBounds -and -not $background) {
-                        $used = 'bounds'
-                    }
-                    if ($background -and $prevFg -ne [IntPtr]::Zero -and $prevFg -ne $hwnd) {
-                        [void][AriaWinTab]::SetForegroundWindow($prevFg)
-                    }
+                if ($mode -eq 'switch' -and -not $switched -and ($titleMatched -or $urlMatchedSelected)) {
+                    $used = Select-TabAndActivate $hwnd $selPat $hasBounds $background $prevFg
                     $switched = @{
                         ok = ($used -ne 'none')
                         method = $used
@@ -150,15 +188,63 @@ foreach ($win in $topWindows) {
                         browser = $browser
                         windowTitle = $winTitle
                         name = $name
+                        url = $tabUrl
                         centerX = $cx
                         centerY = $cy
                     }
                     break
                 }
+
+                if (-not $isSelected -and $selPat) {
+                    $unselectedTabPats += @{ selPat = $selPat; name = $name; hasBounds = $hasBounds; cx = $cx; cy = $cy }
+                }
             } catch {}
+        }
+        if (-not $switched -and $mode -eq 'switch' -and $looksLikeUrlQuery -and $unselectedTabPats.Count -gt 0) {
+            $windowProbeRecords += @{ win = $win; hwnd = $hwnd; browser = $browser; winTitle = $winTitle; origSelectedPat = $origSelectedPat; candidates = $unselectedTabPats }
         }
         if ($switched) { break }
     } catch {}
+}
+
+# Pass 2: For URL queries when the target tab shows a page title (not raw URL), briefly probe tabs by URL
+if ($mode -eq 'switch' -and -not $switched -and $looksLikeUrlQuery -and -not $background -and $windowProbeRecords.Count -gt 0) {
+    foreach ($rec in $windowProbeRecords) {
+        if ($switched) { break }
+        $hwnd = $rec.hwnd
+        if ([AriaWinTab]::IsIconic($hwnd)) {
+            [void][AriaWinTab]::ShowWindow($hwnd, 9)
+            Start-Sleep -Milliseconds 120
+        }
+        [void][AriaWinTab]::BringWindowToTop($hwnd)
+        [void][AriaWinTab]::SetForegroundWindow($hwnd)
+        Start-Sleep -Milliseconds 100
+        foreach ($cand in $rec.candidates) {
+            try {
+                $cand.selPat.Select()
+                Start-Sleep -Milliseconds 70
+                $curUrl = Get-WindowAddressUrl $rec.win
+                $normCurUrl = ($curUrl.ToLower() -replace '^https?://', '' -replace '/+$', '')
+                if ($normCurUrl -and ($normCurUrl.Contains($normQuery) -or $normQuery.Contains($normCurUrl))) {
+                    $switched = @{
+                        ok = $true
+                        method = 'SelectionItemPatternUrlProbe'
+                        background = $false
+                        browser = $rec.browser
+                        windowTitle = ($rec.win.Current.Name | Out-String).Trim()
+                        name = $cand.name
+                        url = $curUrl
+                        centerX = $cand.cx
+                        centerY = $cand.cy
+                    }
+                    break
+                }
+            } catch {}
+        }
+        if (-not $switched -and $rec.origSelectedPat) {
+            try { $rec.origSelectedPat.Select() } catch {}
+        }
+    }
 }
 
 if ($mode -eq 'switch') {

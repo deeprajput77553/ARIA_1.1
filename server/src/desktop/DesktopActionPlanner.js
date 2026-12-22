@@ -40,7 +40,7 @@ const WAIT_SCHEMA = `{
 
 const SHARED_RULES = `ASSISTANT THINKING (ALWAYS CHOOSE THE SMARTEST, SHORTEST, MOST RELIABLE PATH — NOT A PUPPET!):
 Strategy priority order (generalizes to ANY website or app):
-1. REUSE_TAB: ALWAYS inspect OPEN_BROWSER_TABS first! ONLY call "switch_tab" if a matching tab title (or matching entry) ACTUALLY appears in OPEN_BROWSER_TABS! If OPEN_BROWSER_TABS does not list a tab matching the requested page/URL, do NOT guess switch_tab with a long URL string — focus/open the browser and navigate directly via "open_url" or ctrl+l + type_text(url, pressEnter:true).
+1. REUSE_TAB: ALWAYS inspect OPEN_BROWSER_TABS first! If a matching tab title OR url appears in OPEN_BROWSER_TABS — OR if the user says a URL/tab is already open (e.g. "in brave there is 1 tab <url> open it") — try "switch_tab" first so we reuse the existing tab (switch_tab supports matching open tabs by URL as well as title) instead of creating a duplicate tab. Only open a new URL if switch_tab confirms no existing tab matched.
 2. DIRECT_SEARCH_URL: When searching, finding trending/latest content, or jumping to a section on ANY website (e.g. YouTube, Spotify, Google, GitHub, Reddit, Amazon, Wikipedia, StackOverflow, X, LinkedIn, Netflix, DuckDuckGo, etc.), DO NOT waste steps loading the homepage and hunting for fragile in-page search box (x,y) coordinates! Navigate directly to the site's native search/query URL via ctrl+l + type_text("https://...", pressEnter:true) (or "open_url" in non-incognito mode), URL-encoding spaces as '+' or '%20'.
 3. WEB_SEARCH_FALLBACK: If a site's direct search URL format is unknown or fails to return results, search via Google/DuckDuckGo (e.g. "https://www.google.com/search?q=<site>+<query>" or "site:<domain>+<query>") and click the best matching result link.
 4. KEYBOARD_SHORTCUT: When interacting inside an open app/tab, prefer reliable shortcuts over fragile pixel clicks ('/' to focus search on YouTube/GitHub/Reddit/Google/Gmail, ctrl+k or ctrl+f on Slack/Discord/VS Code/Spotify/Notion/docs, Enter to submit, ["media_play_pause"]/["media_next"]/["media_prev"] for playback).
@@ -133,6 +133,7 @@ export class DesktopActionPlanner {
                 tab: String(t.name || '').replace(/\s*-\s*Memory usage\s*-\s*[\d.]+\s*[KMG]B/i, '').trim().slice(0, 80),
                 selected: Boolean(t.isSelected),
             };
+            if (t.url) entry.url = String(t.url).slice(0, 120);
             if (t.isPrivate) entry.private = true;
             return entry;
         });

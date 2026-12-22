@@ -1,0 +1,674 @@
+/* Scoped Nothing OS Clock Sleep Screen (ported from github.com/deeprajput77553/clock) */
+.sleep-clock-overlay {
+    --sc-bg: #000000;
+    --sc-accent: #ff3e3e;
+    --sc-accent-glow: rgba(255, 62, 62, 0.25);
+    --sc-white: #ffffff;
+    --sc-grey-hi: #909090;
+    --sc-grey-mid: #505050;
+    --sc-grey-lo: #282828;
+    --sc-border: rgba(255, 255, 255, 0.08);
+    --sc-font-head: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+    --sc-font-mono: 'Share Tech Mono', 'JetBrains Mono', monospace;
+    --sc-font-body: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+    --sc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 9999;
+    background: radial-gradient(ellipse at 25% 50%, #0d0d10 0%, #000 100%);
+    color: var(--sc-white);
+    font-family: var(--sc-font-body);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px 64px 36px;
+    box-sizing: border-box;
+    animation: scFadeIn 0.45s var(--sc-ease-out) forwards;
+}
+
+.sleep-clock-overlay *,
+.sleep-clock-overlay *::before,
+.sleep-clock-overlay *::after {
+    box-sizing: border-box;
+}
+
+@keyframes scFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.sleep-clock-overlay .sc-top-bar {
+    position: fixed;
+    top: 14px;
+    left: 20px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 120;
+    pointer-events: none;
+}
+
+.sleep-clock-overlay .sc-sleep-badge {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--sc-border);
+    backdrop-filter: blur(14px);
+    font-family: var(--sc-font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    color: var(--sc-grey-hi);
+}
+
+.sleep-clock-overlay .sc-sleep-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sc-accent);
+    box-shadow: 0 0 8px var(--sc-accent);
+}
+
+.sleep-clock-overlay .sc-wake-btn {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    height: 32px;
+    min-width: 32px;
+    max-width: 32px;
+    padding: 0 8px;
+    gap: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    font-family: var(--sc-font-body);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    opacity: 0.72;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    transition:
+        max-width 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+        padding 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+        gap 0.26s ease,
+        opacity 0.2s ease,
+        background 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.sleep-clock-overlay .sc-wake-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+}
+
+.sleep-clock-overlay .sc-wake-label,
+.sleep-clock-overlay .sc-wake-pill {
+    opacity: 0;
+    transform: translateX(6px);
+    transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+}
+
+.sleep-clock-overlay .sc-wake-pill {
+    font-family: var(--sc-font-mono);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.sleep-clock-overlay .sc-wake-btn:hover,
+.sleep-clock-overlay .sc-wake-btn:focus-visible,
+.sleep-clock-overlay .sc-wake-btn.is-expanded {
+    max-width: 170px;
+    padding: 0 9px 0 11px;
+    gap: 8px;
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.14);
+    border-color: var(--sc-accent);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), 0 0 16px var(--sc-accent-glow);
+}
+
+.sleep-clock-overlay .sc-wake-btn:hover .sc-wake-label,
+.sleep-clock-overlay .sc-wake-btn:hover .sc-wake-pill,
+.sleep-clock-overlay .sc-wake-btn:focus-visible .sc-wake-label,
+.sleep-clock-overlay .sc-wake-btn:focus-visible .sc-wake-pill,
+.sleep-clock-overlay .sc-wake-btn.is-expanded .sc-wake-label,
+.sleep-clock-overlay .sc-wake-btn.is-expanded .sc-wake-pill {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.sleep-clock-overlay .sc-wake-btn:disabled {
+    cursor: wait;
+}
+
+.sleep-clock-overlay .sc-glow-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(110px);
+    opacity: 0.18;
+    z-index: 1;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+}
+
+.sleep-clock-overlay .sc-orb-1 {
+    position: absolute;
+    width: 420px;
+    height: 420px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--sc-accent);
+}
+
+.sleep-clock-overlay .sc-orb-2 {
+    width: 300px;
+    height: 300px;
+    bottom: 10%;
+    right: 8%;
+    background: #444;
+    animation: scFloatOrb 24s ease-in-out infinite alternate-reverse;
+}
+
+.sleep-clock-overlay .sc-orbs-hidden { opacity: 0 !important; }
+
+@keyframes scFloatOrb {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(50px, 40px) scale(1.15); }
+}
+
+.sleep-clock-overlay .sc-clock-core {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+}
+
+@keyframes scDigitReveal {
+    0% {
+        transform: translateY(-8px) scaleY(0.85);
+        opacity: 0.55;
+        filter: blur(1.5px);
+    }
+    100% {
+        transform: translateY(0) scaleY(1);
+        opacity: 1;
+        filter: blur(0);
+    }
+}
+
+.sleep-clock-overlay .sc-hour-display {
+    font-family: var(--sc-font-head);
+    font-size: clamp(6rem, 12vw, 10rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--sc-accent);
+    text-shadow: 0 0 20px var(--sc-accent-glow);
+    z-index: 20;
+    position: absolute;
+    left: 0;
+    letter-spacing: -4px;
+    pointer-events: none;
+    transition: left 0.6s var(--sc-ease-out), color 0.3s ease, text-shadow 0.3s ease;
+    animation: scDigitReveal 0.28s var(--sc-ease-out) forwards;
+}
+
+.sleep-clock-overlay .sc-selection-capsule {
+    position: absolute;
+    left: calc(clamp(6rem, 12vw, 10rem) * 0.95 + 16px);
+    height: 68px;
+    width: 148px;
+    border: 2px solid rgba(255, 255, 255, 0.65);
+    border-radius: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    z-index: 25;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(12px);
+    pointer-events: none;
+    transition: left 0.6s var(--sc-ease-out), border-color 0.3s ease;
+}
+
+.sleep-clock-overlay .sc-capsule-value {
+    font-family: var(--sc-font-body);
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--sc-white);
+    animation: scDigitReveal 0.25s var(--sc-ease-out) forwards;
+}
+
+.sleep-clock-overlay .sc-capsule-divider {
+    width: 2px;
+    height: 26px;
+    background: var(--sc-grey-mid);
+    border-radius: 1px;
+}
+
+.sleep-clock-overlay .sc-capsule-sec-value {
+    font-family: var(--sc-font-mono);
+    font-size: 1.3rem;
+    color: var(--sc-accent);
+    text-shadow: 0 0 10px var(--sc-accent-glow);
+}
+
+.sleep-clock-overlay .sc-dials-container {
+    position: absolute;
+    left: calc(clamp(6rem, 12vw, 10rem) * 0.95 + 16px + 74px - 600px);
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1200px;
+    height: 1200px;
+    z-index: 15;
+    pointer-events: none;
+    transition: left 0.6s var(--sc-ease-out);
+}
+
+.sleep-clock-overlay .sc-dial {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    will-change: transform;
+}
+.sleep-clock-overlay .sc-dial-outer { width: 1000px; height: 1000px; }
+.sleep-clock-overlay .sc-dial-inner { width: 760px; height: 760px; }
+
+.sleep-clock-overlay .sc-tick {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 2px;
+    height: 9px;
+    margin-left: -1px;
+    background: var(--sc-grey-mid);
+    transform-origin: 50% 0;
+    border-radius: 1px;
+}
+.sleep-clock-overlay .sc-tick.major {
+    height: 18px;
+    background: var(--sc-grey-hi);
+    width: 2.5px;
+}
+.sleep-clock-overlay .sc-tick-label {
+    position: absolute;
+    top: 22px;
+    left: 50%;
+    font-family: var(--sc-font-body);
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--sc-grey-hi);
+    transform: translateX(-50%) rotate(180deg);
+    pointer-events: none;
+    white-space: nowrap;
+}
+.sleep-clock-overlay .sc-dial-inner .sc-tick-label {
+    font-family: var(--sc-font-mono);
+    font-size: 0.68rem;
+    color: var(--sc-grey-mid);
+}
+.sleep-clock-overlay .sc-tick.active-tick {
+    background: var(--sc-accent) !important;
+    width: 3px !important;
+    height: 15px !important;
+    box-shadow: 0 0 10px var(--sc-accent);
+    z-index: 50;
+}
+.sleep-clock-overlay .sc-tick.active-tick .sc-tick-label {
+    color: var(--sc-white) !important;
+    font-weight: 700;
+    text-shadow: 0 0 6px var(--sc-white);
+}
+.sleep-clock-overlay .sc-tick-glow-dot {
+    position: absolute;
+    bottom: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--sc-accent);
+    box-shadow: 0 0 6px var(--sc-accent);
+}
+
+.sleep-clock-overlay .sc-widgets-container {
+    position: absolute;
+    right: 64px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 380px;
+    max-height: 82vh;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    z-index: 20;
+    scrollbar-width: none;
+    padding: 8px;
+    transition: transform 0.6s var(--sc-ease-out), opacity 0.6s var(--sc-ease-out);
+}
+.sleep-clock-overlay .sc-widgets-container::-webkit-scrollbar { display: none; }
+
+.sleep-clock-overlay .sc-widget-card {
+    position: relative;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.025);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--sc-border);
+    border-radius: 22px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: transform 0.12s ease-out, border-color 0.25s ease, box-shadow 0.25s ease;
+    transform-style: preserve-3d;
+}
+.sleep-clock-overlay .sc-widget-card:hover {
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+.sleep-clock-overlay .sc-widget-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.06) 0%, transparent 65%);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+.sleep-clock-overlay .sc-widget-card:hover::after { opacity: 1; }
+.sleep-clock-overlay .sc-widget-span-2 { grid-column: span 2; }
+
+.sleep-clock-overlay .sc-widget-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--sc-font-mono);
+    font-size: 0.65rem;
+    color: var(--sc-grey-mid);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+.sleep-clock-overlay .sc-widget-body { display: flex; flex-direction: column; flex: 1; }
+
+.sleep-clock-overlay .sc-calendar-date-row { display: flex; justify-content: space-between; align-items: baseline; }
+.sleep-clock-overlay .sc-calendar-day-matrix { font-family: var(--sc-font-head); font-size: 1.6rem; font-weight: 800; letter-spacing: 1px; }
+.sleep-clock-overlay .sc-calendar-full-date { font-family: var(--sc-font-mono); font-size: 0.78rem; color: var(--sc-grey-hi); }
+.sleep-clock-overlay .sc-calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+    margin-top: 8px;
+    font-family: var(--sc-font-mono);
+    font-size: 0.7rem;
+    text-align: center;
+    border-top: 1px solid var(--sc-border);
+    padding-top: 8px;
+}
+.sleep-clock-overlay .sc-calendar-day-label { color: var(--sc-grey-mid); font-weight: 700; font-size: 0.6rem; }
+.sleep-clock-overlay .sc-calendar-day {
+    padding: 3px 0;
+    color: var(--sc-grey-hi);
+    border-radius: 50%;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.sleep-clock-overlay .sc-calendar-day.active {
+    background: var(--sc-accent);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 0 10px var(--sc-accent-glow);
+}
+.sleep-clock-overlay .sc-calendar-day.empty { opacity: 0.15; }
+
+.sleep-clock-overlay .sc-weather-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.sleep-clock-overlay .sc-weather-icon { color: var(--sc-accent); filter: drop-shadow(0 0 6px var(--sc-accent-glow)); }
+.sleep-clock-overlay .sc-weather-temp { font-family: var(--sc-font-head); font-size: 1.6rem; font-weight: 800; }
+.sleep-clock-overlay .sc-weather-status { font-size: 0.7rem; font-weight: 600; color: var(--sc-grey-hi); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+.sleep-clock-overlay .sc-weather-specs {
+    margin-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-family: var(--sc-font-mono);
+    font-size: 0.65rem;
+    color: var(--sc-grey-hi);
+    border-top: 1px solid var(--sc-border);
+    padding-top: 6px;
+}
+.sleep-clock-overlay .sc-weather-spec-item { display: flex; justify-content: space-between; }
+.sleep-clock-overlay .sc-weather-spec-label { color: var(--sc-grey-mid); }
+
+.sleep-clock-overlay .sc-battery-wrap { display: flex; align-items: center; justify-content: center; position: relative; height: 76px; margin-top: 6px; }
+.sleep-clock-overlay .sc-battery-svg { transform: rotate(-90deg); }
+.sleep-clock-overlay .sc-battery-ring-bg { stroke: rgba(255, 255, 255, 0.05); fill: none; }
+.sleep-clock-overlay .sc-battery-ring-fg { fill: none; stroke: var(--sc-accent); stroke-linecap: round; transition: stroke-dashoffset 0.35s ease; }
+.sleep-clock-overlay .sc-battery-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: var(--sc-font-mono);
+    font-size: 0.92rem;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+}
+
+.sleep-clock-overlay .sc-quick-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 6px; }
+.sleep-clock-overlay .sc-quick-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.sleep-clock-overlay .sc-quick-btn {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--sc-border);
+    color: var(--sc-grey-hi);
+    border-radius: 50%;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.sleep-clock-overlay .sc-quick-btn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; transform: scale(1.05); }
+.sleep-clock-overlay .sc-quick-btn.active { background: #fff; color: #000; border-color: #fff; }
+.sleep-clock-overlay .sc-quick-btn.active-accent { background: var(--sc-accent); color: #fff; border-color: var(--sc-accent); box-shadow: 0 0 12px var(--sc-accent-glow); }
+.sleep-clock-overlay .sc-quick-label { font-family: var(--sc-font-mono); font-size: 0.54rem; color: var(--sc-grey-mid); text-transform: uppercase; letter-spacing: 0.5px; }
+
+.sleep-clock-overlay .sc-matrix-overlay {
+    position: absolute;
+    inset: -40px 0;
+    background: radial-gradient(rgba(0, 0, 0, 0) 1.5px, rgba(0, 0, 0, 0.35) 2px);
+    background-size: 5px 5px;
+    z-index: 28;
+    pointer-events: none;
+    opacity: 0.08;
+    transition: opacity 0.3s ease;
+}
+.sleep-clock-overlay .sc-matrix-hidden { opacity: 0 !important; }
+
+.sleep-clock-overlay .sc-bottom-panel {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translate(-50%, calc(100% - 28px));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    background: rgba(10, 10, 12, 0.85);
+    backdrop-filter: blur(24px);
+    border: 1px solid var(--sc-border);
+    border-bottom: none;
+    border-radius: 20px 20px 0 0;
+    padding: 4px 20px 12px;
+    z-index: 100;
+    transition: transform 0.4s var(--sc-ease-out);
+}
+.sleep-clock-overlay .sc-bottom-panel.open {
+    transform: translate(-50%, -18px);
+    border-radius: 20px;
+    border: 1px solid var(--sc-border);
+}
+.sleep-clock-overlay .sc-panel-toggle-btn {
+    background: none;
+    border: none;
+    color: var(--sc-grey-hi);
+    cursor: pointer;
+    padding: 2px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+}
+.sleep-clock-overlay .sc-panel-contents {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    white-space: nowrap;
+}
+.sleep-clock-overlay .sc-bottom-panel.open .sc-panel-contents { opacity: 1; pointer-events: all; }
+.sleep-clock-overlay .sc-status-group { display: flex; align-items: center; gap: 7px; font-family: var(--sc-font-mono); font-size: 0.82rem; color: var(--sc-grey-hi); }
+.sleep-clock-overlay .sc-divider-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--sc-grey-mid); }
+.sleep-clock-overlay .sc-icon-btn {
+    background: none;
+    border: none;
+    color: var(--sc-grey-hi);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    transition: all 0.2s ease;
+}
+.sleep-clock-overlay .sc-icon-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.sleep-clock-overlay .sc-icon-btn.active-sound { color: var(--sc-accent); }
+
+.sleep-clock-overlay .sc-settings-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+.sleep-clock-overlay .sc-settings-overlay.open { opacity: 1; pointer-events: all; }
+.sleep-clock-overlay .sc-settings-drawer {
+    position: fixed;
+    bottom: -100%;
+    left: 0;
+    right: 0;
+    background: rgba(8, 8, 11, 0.97);
+    backdrop-filter: blur(30px);
+    border-top: 1px solid var(--sc-border);
+    border-radius: 28px 28px 0 0;
+    padding: 12px 40px 36px;
+    z-index: 300;
+    transition: bottom 0.35s var(--sc-ease-out);
+    max-height: 75vh;
+    overflow-y: auto;
+}
+.sleep-clock-overlay .sc-settings-drawer.open { bottom: 0; }
+.sleep-clock-overlay .sc-drawer-handle { width: 40px; height: 4px; background: var(--sc-grey-lo); border-radius: 2px; margin: 0 auto 20px; }
+.sleep-clock-overlay .sc-drawer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+.sleep-clock-overlay .sc-drawer-header h3 { font-family: var(--sc-font-head); font-size: 1.2rem; font-weight: 700; margin: 0; }
+.sleep-clock-overlay .sc-close-btn {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--sc-border);
+    color: var(--sc-grey-hi);
+    cursor: pointer;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.sleep-clock-overlay .sc-setting-item { margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
+.sleep-clock-overlay .sc-setting-item > label { font-size: 0.78rem; font-weight: 500; color: var(--sc-grey-hi); letter-spacing: 1.8px; text-transform: uppercase; }
+.sleep-clock-overlay .sc-setting-row { flex-direction: row; justify-content: space-between; align-items: center; }
+.sleep-clock-overlay .sc-accent-selector { display: flex; gap: 14px; }
+.sleep-clock-overlay .sc-accent-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s;
+}
+.sleep-clock-overlay .sc-accent-dot.active { border-color: #fff; transform: scale(1.18); box-shadow: 0 0 8px currentColor; }
+
+.sleep-clock-overlay .sc-toggle-switch { position: relative; width: 46px; height: 24px; flex-shrink: 0; }
+.sleep-clock-overlay .sc-toggle-switch input { opacity: 0; width: 0; height: 0; }
+.sleep-clock-overlay .sc-switch-slider { position: absolute; inset: 0; background: var(--sc-grey-lo); border-radius: 34px; cursor: pointer; transition: 0.25s; }
+.sleep-clock-overlay .sc-switch-slider::before {
+    content: "";
+    position: absolute;
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: 0.25s;
+}
+.sleep-clock-overlay input:checked + .sc-switch-slider { background: var(--sc-accent); }
+.sleep-clock-overlay input:checked + .sc-switch-slider::before { transform: translateX(22px); }
+
+@media (min-width: 1025px) {
+    .sleep-clock-overlay.zen-mode .sc-hour-display {
+        left: calc(50% - 74px - 16px - clamp(6rem, 12vw, 10rem) * 0.95) !important;
+    }
+    .sleep-clock-overlay.zen-mode .sc-selection-capsule { left: calc(50% - 74px) !important; }
+    .sleep-clock-overlay.zen-mode .sc-dials-container { left: calc(50% - 600px) !important; }
+    .sleep-clock-overlay.zen-mode .sc-widgets-container {
+        transform: translateY(-50%) translateX(130%) !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
+}
+
+@media (max-width: 1024px) {
+    .sleep-clock-overlay { overflow-y: auto; padding: 68px 20px 100px; align-items: center; }
+    .sleep-clock-overlay .sc-clock-core { margin: 40px 0; min-height: 300px; justify-content: center; width: 100%; flex: none; }
+    .sleep-clock-overlay .sc-hour-display { position: relative; left: auto; margin-right: 140px; }
+    .sleep-clock-overlay .sc-selection-capsule { left: 50%; transform: translateX(-50%); top: 50%; }
+    .sleep-clock-overlay .sc-dials-container { left: 50%; }
+    .sleep-clock-overlay .sc-widgets-container { position: relative; right: auto; top: auto; transform: none; width: 100%; max-height: none; margin-top: 20px; }
+}

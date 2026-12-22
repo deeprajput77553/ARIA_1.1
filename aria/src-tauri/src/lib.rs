@@ -1,0 +1,322 @@
+use std::net::{SocketAddr, TcpStream};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::Mutex;
+use std::time::Duration;
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    webview::{PermissionKind, PermissionResponse},
+    Emitter, Manager, RunEvent,
+};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+
+#[cfg(target_os = "windows")]
+use std::os::windows::process::CommandExt;
+
+#[cfg(target_os = "windows")]
+const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+struct BackendProcessState {
+    child: Mutex<Option<Child>>,
+}
+
+fn is_port_open(port: u16) -> bool {
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    TcpStream::connect_timeout(&addr, Duration::from_millis(250)).is_ok()
+}
+
+fn strip_verbatim(path: PathBuf) -> PathBuf {
+    let s = path.to_string_lossy();
+    if let Some(stripped) = s.strip_prefix(r"\\?\") {
+        PathBuf::from(stripped)
+    } else {
+        path
+    }
+}
+
+fn find_aria_root(app: &tauri::AppHandle) -> Option<PathBuf> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+
+    if let Ok(res_dir) = app.path().resource_dir() {
+        let res_dir = strip_verbatim(res_dir);
+        candidates.push(res_dir.clone());
+        candidates.push(res_dir.join("_up_"));
+    }
+
+    if let Ok(exe_path) = std::env::current_exe() {
+        let mut cur: Option<&Path> = exe_path.parent();
+        for _ in 0..6 {
+            if let Some(dir) = cur {
+                candidates.push(dir.to_path_buf());
+                cur = dir.parent();
+            }
+        }
+    }
+
+    if let Ok(cwd) = std::env::current_dir() {
+        candidates.push(cwd);
+    }
+
+    candidates
+        .into_iter()
+        .find(|dir| dir.join("server").join("supervisor.js").exists())
+}
+
+fn find_win_sdk_exe(app: &tauri::AppHandle, root: &Path) -> Option<PathBuf> {
+    let mut candidates = vec![
+        root.join("win-sdk").join("AriaWinSdk.exe"),
+        root.join("AriaWinSdk.exe"),
+        root.join("native")
+            .join("AriaWinSdk")
+            .join("bin")
+            .join("Release")
+            .join("net8.0-windows")
+            .join("AriaWinSdk.exe"),
+        root.join("native")
+            .join("AriaWinSdk")
+            .join("bin")
+            .join("Debug")
+            .join("net8.0-windows")
+            .join("AriaWinSdk.exe"),
+    ];
+
+    if let Ok(res_dir) = app.path().resource_dir() {
+        let res_dir = strip_verbatim(res_dir);
+        candidates.push(res_dir.join("win-sdk").join("AriaWinSdk.exe"));
+        candidates.push(res_dir.join("AriaWinSdk.exe"));
+    }
+
+    candidates.into_iter().find(|p| p.exists())
+}
+
+fn is_dir_writable(dir: &Path) -> bool {
+    let probe = dir.join(".aria_write_probe");
+    match std::fs::OpenOptions::new().create(true).write(true).open(&probe) {
+        Ok(_) => {
+            let _ = std::fs::remove_file(&probe);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+fn ensure_writable_server_dir(app: &tauri::AppHandle, src_server_dir: &Path) -> PathBuf {
+    if is_dir_writable(src_server_dir) {
+        return src_server_dir.to_path_buf();
+    }
+
+    if let Ok(local_data) = app.path().app_local_data_dir() {
+        let target_server = local_data.join("runtime-server");
+        if let Ok(()) = std::fs::create_dir_all(&target_server) {
+            #[cfg(target_os = "windows")]
+            {
+                let mut rc = Command::new("robocopy");
+                rc.args([
+                    &src_server_dir.to_string_lossy().to_string(),
+                    &target_server.to_string_lossy().to_string(),
+                    "/E",
+                    "/XO",
+                    "/NFL",
+                    "/NDL",
+                    "/NJH",
+                    "/NJS",
+                ])
+                .creation_flags(CREATE_NO_WINDOW)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null());
+                let _ = rc.status();
+            }
+            if target_server.join("supervisor.js").exists() {
+                return target_server;
+            }
+        }
+    }
+
+    src_server_dir.to_path_buf()
+}
+
+fn start_backend_if_needed(app: &tauri::AppHandle) -> Option<Child> {
+    if is_port_open(4200) {
+        return None;
+    }
+
+    let root = find_aria_root(app)?;
+    let raw_server_dir = root.join("server");
+    if !raw_server_dir.join("supervisor.js").exists() {
+        return None;
+    }
+
+    let server_dir = ensure_writable_server_dir(app, &raw_server_dir);
+    let supervisor_js = server_dir.join("supervisor.js");
+    if !supervisor_js.exists() {
+        return None;
+    }
+
+    let mut cmd = Command::new("node");
+    cmd.arg(&supervisor_js)
+        .current_dir(&server_dir)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+
+    if let Some(sdk_exe) = find_win_sdk_exe(app, &root) {
+        cmd.env("ARIA_WIN_SDK_PATH", sdk_exe);
+    }
+
+    #[cfg(target_os = "windows")]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+
+    cmd.spawn().ok()
+}
+
+fn stop_managed_backend(app: &tauri::AppHandle) {
+    if let Some(state) = app.try_state::<BackendProcessState>() {
+        if let Ok(mut guard) = state.child.lock() {
+            if let Some(mut child) = guard.take() {
+                let pid = child.id();
+                #[cfg(target_os = "windows")]
+                {
+                    let mut tk = Command::new("taskkill");
+                    tk.args(["/PID", &pid.to_string(), "/T", "/F"])
+                        .creation_flags(CREATE_NO_WINDOW)
+                        .stdin(Stdio::null())
+                        .stdout(Stdio::null())
+                        .stderr(Stdio::null());
+                    let _ = tk.status();
+                }
+                let _ = child.kill();
+                let _ = child.wait();
+            }
+        }
+    }
+}
+
+#[tauri::command]
+fn toggle_mini_orb(app: tauri::AppHandle) -> Result<bool, String> {
+    if let Some(win) = app.get_webview_window("mini-orb") {
+        let visible = win.is_visible().map_err(|e| e.to_string())?;
+        if visible {
+            win.hide().map_err(|e| e.to_string())?;
+            Ok(false)
+        } else {
+            win.show().map_err(|e| e.to_string())?;
+            let _ = win.set_focus();
+            Ok(true)
+        }
+    } else {
+        Err("mini-orb window not found".into())
+    }
+}
+
+#[tauri::command]
+fn show_main_dashboard(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window("main") {
+        win.show().map_err(|e| e.to_string())?;
+        let _ = win.unminimize();
+        let _ = win.set_focus();
+    }
+    Ok(())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let app = tauri::Builder::default()
+        .manage(BackendProcessState {
+            child: Mutex::new(None),
+        })
+        .on_permission_request(|_, kind| match kind {
+            PermissionKind::Microphone
+            | PermissionKind::Notifications
+            | PermissionKind::ClipboardRead
+            | PermissionKind::Autoplay => PermissionResponse::Allow,
+            _ => PermissionResponse::Default,
+        })
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _shortcut, event| {
+                    if event.state() == ShortcutState::Pressed {
+                        if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.show();
+                            let _ = win.unminimize();
+                            let _ = win.set_focus();
+                            let _ = app.emit("aria:global-wake", ());
+                        }
+                    }
+                })
+                .build(),
+        )
+        .invoke_handler(tauri::generate_handler![toggle_mini_orb, show_main_dashboard])
+        .setup(|app| {
+            let handle = app.handle();
+            if let Some(child) = start_backend_if_needed(handle) {
+                if let Some(state) = handle.try_state::<BackendProcessState>() {
+                    if let Ok(mut guard) = state.child.lock() {
+                        *guard = Some(child);
+                    }
+                }
+            }
+
+            // Register Ctrl+Space global wake shortcut
+            let wake_shortcut = Shortcut::new(Some(Modifiers::CONTROL), Code::Space);
+            let _ = app.global_shortcut().register(wake_shortcut);
+
+            // Build System Tray menu
+            let show_item = MenuItem::with_id(app, "show", "Open Dashboard", true, None::<&str>)?;
+            let orb_item = MenuItem::with_id(app, "mini_orb", "Toggle Mini-Orb", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Quit Aria", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show_item, &orb_item, &quit_item])?;
+
+            let mut tray_builder = TrayIconBuilder::new()
+                .menu(&menu)
+                .tooltip("Aria — Workflow AI")
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "show" => {
+                        if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.show();
+                            let _ = win.unminimize();
+                            let _ = win.set_focus();
+                        }
+                    }
+                    "mini_orb" => {
+                        let _ = toggle_mini_orb(app.clone());
+                    }
+                    "quit" => {
+                        stop_managed_backend(app);
+                        app.exit(0);
+                    }
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        let app = tray.app_handle();
+                        if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.show();
+                            let _ = win.unminimize();
+                            let _ = win.set_focus();
+                        }
+                    }
+                });
+
+            if let Some(icon) = app.default_window_icon().cloned() {
+                tray_builder = tray_builder.icon(icon);
+            }
+            let _ = tray_builder.build(app)?;
+
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("error while building Aria Desktop");
+
+    app.run(|app_handle, event| {
+        if matches!(event, RunEvent::Exit) {
+            stop_managed_backend(app_handle);
+        }
+    });
+}
