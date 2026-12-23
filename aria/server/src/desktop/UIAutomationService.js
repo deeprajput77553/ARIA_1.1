@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
+import { winSdkClient } from '../native/WinSdkClient.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const UI_TREE_SCRIPT = path.join(__dirname, 'scripts', 'ui_tree.ps1');
@@ -47,6 +48,22 @@ export class UIAutomationService {
             return { ok: false, elements: [], error: 'UI Automation only supported on Windows.' };
         }
         const t0 = Date.now();
+        if (winSdkClient.isAvailable()) {
+            try {
+                const sdkTree = await winSdkClient.getUiTree(3500);
+                if (
+                    sdkTree
+                    && typeof sdkTree.windowTitle === 'string'
+                    && sdkTree.windowHandle
+                    && Array.isArray(sdkTree.elements)
+                    && sdkTree.elements.length > 0
+                ) {
+                    return { ok: true, ...sdkTree, via: 'AriaWinSdk', durationMs: Date.now() - t0 };
+                }
+            } catch {
+                // Fall back to PowerShell ui_tree.ps1
+            }
+        }
         try {
             const parsed = await this._runPsScript(UI_TREE_SCRIPT, 'ARIA_UIA_B64:');
             return { ...parsed, durationMs: Date.now() - t0 };
@@ -60,6 +77,16 @@ export class UIAutomationService {
             return { ok: false, tabs: [], tabCount: 0, error: 'Browser tab inspection only supported on Windows.' };
         }
         const t0 = Date.now();
+        if (winSdkClient.isAvailable()) {
+            try {
+                const sdkTabs = await winSdkClient.listTabs(browser, 5000);
+                if (sdkTabs?.ok && Array.isArray(sdkTabs.tabs)) {
+                    return { ...sdkTabs, tabCount: sdkTabs.tabs.length, via: 'AriaWinSdk', durationMs: Date.now() - t0 };
+                }
+            } catch {
+                // Fall back to PowerShell browser_tabs.ps1
+            }
+        }
         try {
             const parsed = await this._runPsScript(BROWSER_TABS_SCRIPT, 'ARIA_TABS_B64:', {
                 ARIA_TAB_MODE: 'list',
@@ -77,6 +104,16 @@ export class UIAutomationService {
             return { ok: false, error: 'Browser tab switching only supported on Windows.' };
         }
         const t0 = Date.now();
+        if (winSdkClient.isAvailable()) {
+            try {
+                const sdkSwitch = await winSdkClient.switchTab(query || '', browser || '', background, 5000);
+                if (sdkSwitch?.ok) {
+                    return { ...sdkSwitch, via: 'AriaWinSdk', durationMs: Date.now() - t0 };
+                }
+            } catch {
+                // Fall back to PowerShell browser_tabs.ps1
+            }
+        }
         try {
             const parsed = await this._runPsScript(BROWSER_TABS_SCRIPT, 'ARIA_TABS_B64:', {
                 ARIA_TAB_MODE: 'switch',

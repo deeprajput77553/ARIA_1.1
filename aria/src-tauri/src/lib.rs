@@ -213,7 +213,15 @@ fn start_backend_if_needed(app: &tauri::AppHandle, notif_bridge_url: Option<&str
         return None;
     }
 
-    let mut cmd = Command::new("node");
+    let node_bin = [
+        root.join("runtime").join("node.exe"),
+        root.join("node.exe"),
+    ]
+    .into_iter()
+    .find(|p| p.exists())
+    .unwrap_or_else(|| PathBuf::from("node"));
+
+    let mut cmd = Command::new(node_bin);
     cmd.arg(&supervisor_js)
         .current_dir(&server_dir)
         .stdin(Stdio::null())
@@ -297,7 +305,8 @@ fn get_desktop_app_settings(app: tauri::AppHandle) -> Result<serde_json::Value, 
     Ok(serde_json::json!({
         "autostart": autostart_enabled,
         "closeToTray": close_to_tray,
-        "miniOrbVisible": mini_orb_visible
+        "miniOrbVisible": mini_orb_visible,
+        "packageIdentity": win_notifications::has_package_identity()
     }))
 }
 
@@ -336,6 +345,24 @@ fn quit_aria_app(app: tauri::AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "windows")]
+    {
+        let skip_relaunch = std::env::args().any(|a| a == "--no-relaunch")
+            || std::env::var("ARIA_NO_RELAUNCH").as_deref() == Ok("1");
+        if !skip_relaunch
+            && !win_notifications::has_package_identity()
+            && win_notifications::is_packaged_identity_registered()
+        {
+            if let Ok(mut child) = Command::new("explorer.exe")
+                .arg(r"shell:AppsFolder\Aria.DesktopApp_a51mam56chz96!AriaApp")
+                .spawn()
+            {
+                let _ = child.try_wait();
+                return;
+            }
+        }
+    }
+
     let app = tauri::Builder::default()
         .manage(BackendProcessState {
             child: Mutex::new(None),

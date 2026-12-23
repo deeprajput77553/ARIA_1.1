@@ -21,7 +21,23 @@ const STATUS_META = {
 
 export default function MiniOrbWidget({ connected, onOpenDashboard }) {
     const containerRef = useRef(null);
-    const [orbDetail, setOrbDetail] = useState('');
+    const [hovered, setHovered] = useState(false);
+    const [orbDetail, setOrbDetail] = useState(() => {
+        try {
+            const cached = JSON.parse(localStorage.getItem('aria_live_orb_status') || 'null');
+            return cached?.detail || '';
+        } catch {
+            return '';
+        }
+    });
+    const [bridgeConnected, setBridgeConnected] = useState(() => {
+        try {
+            const cached = JSON.parse(localStorage.getItem('aria_live_orb_status') || 'null');
+            return Boolean(cached?.connected);
+        } catch {
+            return false;
+        }
+    });
     const [orbStatus, setOrbStatus] = useState(() => {
         try {
             const cached = JSON.parse(localStorage.getItem('aria_live_orb_status') || 'null');
@@ -32,21 +48,23 @@ export default function MiniOrbWidget({ connected, onOpenDashboard }) {
         return connected ? 'LISTENING' : 'OFFLINE';
     });
 
-    const effectiveOrbStatus = !connected
+    const isLiveConnected = Boolean(connected || bridgeConnected);
+    const effectiveOrbStatus = !isLiveConnected
         ? 'OFFLINE'
         : (orbStatus === 'OFFLINE' ? 'LISTENING' : orbStatus);
 
     const shaderStateRef = useRef(STATUS_META[effectiveOrbStatus]?.uState ?? 0.0);
 
     useEffect(() => {
-        shaderStateRef.current = STATUS_META[effectiveOrbStatus]?.uState ?? (connected ? 1.0 : 0.0);
-    }, [effectiveOrbStatus, connected]);
+        shaderStateRef.current = STATUS_META[effectiveOrbStatus]?.uState ?? (isLiveConnected ? 1.0 : 0.0);
+    }, [effectiveOrbStatus, isLiveConnected]);
 
     useEffect(() => {
         const onStorage = (e) => {
             if (e.key === 'aria_live_orb_status' && e.newValue) {
                 try {
                     const parsed = JSON.parse(e.newValue);
+                    if (typeof parsed?.connected === 'boolean') setBridgeConnected(parsed.connected);
                     if (parsed?.status) setOrbStatus(parsed.status);
                     setOrbDetail(parsed?.detail || '');
                 } catch {
@@ -63,6 +81,7 @@ export default function MiniOrbWidget({ connected, onOpenDashboard }) {
                 .then(({ listen }) => {
                     if (cancelled) return;
                     listen('aria:orb-status', (ev) => {
+                        if (typeof ev.payload?.connected === 'boolean') setBridgeConnected(ev.payload.connected);
                         if (ev.payload?.status) setOrbStatus(ev.payload.status);
                         setOrbDetail(ev.payload?.detail || '');
                     }).then((fn) => {
@@ -191,23 +210,48 @@ export default function MiniOrbWidget({ connected, onOpenDashboard }) {
 
         const clock = new THREE.Clock();
         let rafId = 0;
+        let smoothAudio = 0.22;
+        let smoothScale = 1.0;
         const animate = () => {
             rafId = requestAnimationFrame(animate);
             const t = clock.getElapsedTime();
             const stateVal = shaderStateRef.current;
 
+            const isSpeaking = stateVal >= 1.5;
+            const isActive = stateVal >= 0.5 && !isSpeaking;
+            const targetAudio = isSpeaking
+                ? 0.42 + Math.abs(Math.sin(t * 7.8)) * 0.44 + Math.max(0, Math.sin(t * 17.5)) * 0.22
+                : isActive
+                    ? 0.28 + Math.sin(t * 2.6) * 0.08
+                    : 0.14 + Math.sin(t * 1.4) * 0.04;
+            smoothAudio += (targetAudio - smoothAudio) * 0.18;
+
+            const targetScale = isSpeaking ? 1.0 + (smoothAudio - 0.35) * 0.16 : 1.0;
+            smoothScale += (targetScale - smoothScale) * 0.15;
+
             uniforms.uTime.value = t;
             uniforms.uState.value = stateVal;
+            uniforms.uAudioData.value = smoothAudio;
             midUniforms.uTime.value = t;
             midUniforms.uState.value = stateVal;
+            midUniforms.uAudioData.value = smoothAudio * 0.9;
             innerUniforms.uTime.value = t;
             innerUniforms.uState.value = stateVal;
+            innerUniforms.uAudioData.value = smoothAudio * 1.1;
             pUniforms.uTime.value = t;
             pUniforms.uState.value = stateVal;
+            pUniforms.uAudioData.value = smoothAudio;
 
-            sphere.rotation.y = t * 0.25;
-            midSphere.rotation.y = -t * 0.35;
-            innerSphere.rotation.x = t * 0.3;
+            sphere.scale.setScalar(smoothScale);
+            midSphere.scale.setScalar(smoothScale * (isSpeaking ? 1.03 : 1.0));
+            innerSphere.scale.setScalar(smoothScale * (isSpeaking ? 1.06 : 1.0));
+            particles.scale.setScalar(isSpeaking ? 1.0 + (smoothAudio - 0.35) * 0.22 : 1.0);
+
+            const spinMult = isSpeaking ? 2.2 : isActive ? 1.25 : 0.7;
+            sphere.rotation.y = t * 0.25 * spinMult;
+            midSphere.rotation.y = -t * 0.35 * spinMult;
+            innerSphere.rotation.x = t * 0.3 * spinMult;
+            particles.rotation.y = t * 0.14 * spinMult;
 
             renderer.render(scene, camera);
         };
@@ -239,6 +283,15 @@ export default function MiniOrbWidget({ connected, onOpenDashboard }) {
         }
     };
 
+    const hideMiniOrb = (e) => {
+        e.stopPropagation();
+        if (isTauriRuntime()) {
+            import('@tauri-apps/api/window')
+                .then(({ getCurrentWindow }) => getCurrentWindow().hide())
+                .catch(() => {});
+        }
+    };
+
     const meta = STATUS_META[effectiveOrbStatus] || STATUS_META.OFFLINE;
 
     return (
@@ -246,8 +299,10 @@ export default function MiniOrbWidget({ connected, onOpenDashboard }) {
             data-tauri-drag-region
             onMouseDown={handleMouseDown}
             onDoubleClick={onOpenDashboard}
-            title="Drag to move • Double-click to open Aria Dashboard"
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
             style={{
+                position: 'relative',
                 width: '100vw',
                 height: '100vh',
                 display: 'flex',
@@ -259,6 +314,33 @@ export default function MiniOrbWidget({ connected, onOpenDashboard }) {
                 userSelect: 'none',
             }}
         >
+            {hovered && (
+                <button
+                    type="button"
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={hideMiniOrb}
+                    aria-label="Hide Mini-Orb"
+                    style={{
+                        position: 'absolute',
+                        top: 8,
+                        right: 10,
+                        width: 20,
+                        height: 20,
+                        borderRadius: '50%',
+                        border: '1px solid rgba(148,163,184,0.35)',
+                        background: 'rgba(10,14,28,0.82)',
+                        color: '#cbd5e1',
+                        fontSize: 12,
+                        lineHeight: '18px',
+                        textAlign: 'center',
+                        cursor: 'pointer',
+                        padding: 0,
+                        zIndex: 5,
+                    }}
+                >
+                    ×
+                </button>
+            )}
             <div ref={containerRef} style={{ width: 170, height: 168, pointerEvents: 'none' }} />
             <div
                 style={{

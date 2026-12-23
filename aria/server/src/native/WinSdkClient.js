@@ -103,6 +103,21 @@ export class WinSdkClient {
         });
     }
 
+    close() {
+        const proc = this._proc;
+        this._proc = null;
+        this._rl?.close();
+        this._rl = null;
+        for (const [, p] of this._pending) {
+            clearTimeout(p.timer);
+            p.reject(new Error('AriaWinSdk client closed'));
+        }
+        this._pending.clear();
+        if (proc && !proc.killed) {
+            try { proc.kill(); } catch {}
+        }
+    }
+
     async getActiveWindow(timeoutMs = 2500) {
         return this.request('get_active_window', {}, timeoutMs);
     }
@@ -121,6 +136,18 @@ export class WinSdkClient {
 
     async getNotifications(limit = 15, timeoutMs = 4000) {
         return this.request('get_notifications', { limit }, timeoutMs);
+    }
+
+    async listTabs(browser = '', timeoutMs = 5000) {
+        return this.request('list_tabs', { browser }, timeoutMs);
+    }
+
+    async switchTab(query, browser = '', background = false, timeoutMs = 5000) {
+        return this.request('switch_tab', { query, browser, background }, timeoutMs);
+    }
+
+    async executeActions(actions = [], { allowElevated = false, timeoutMs = 15_000 } = {}) {
+        return this.request('input_action', { actions, allowElevated }, timeoutMs);
     }
 }
 

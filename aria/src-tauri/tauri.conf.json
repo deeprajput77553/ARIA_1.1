@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Aria",
-  "version": "1.1.1",
+  "version": "1.1.8",
   "identifier": "com.aria.desktop",
   "build": {
     "beforeDevCommand": "npm.cmd run dev",
@@ -29,6 +29,7 @@
         "height": 215,
         "transparent": true,
         "decorations": false,
+        "shadow": false,
         "alwaysOnTop": true,
         "resizable": false,
         "skipTaskbar": true,
@@ -44,7 +45,12 @@
     "targets": "all",
     "resources": {
       "../server": "server",
-      "../native/AriaWinSdk/bin/Release/net8.0-windows10.0.19041.0": "win-sdk"
+      "../native/AriaWinSdk/bin/Release/net8.0-windows10.0.19041.0": "win-sdk",
+      "../native/AriaIdentity/Assets": "Assets",
+      "../native/AriaIdentity/resources.pri": "resources.pri",
+      "../native/AriaIdentity/AppxManifest.xml": "AppxManifest.xml",
+      "../native/AriaIdentity/Install-AriaNotificationIdentity.ps1": "Install-AriaNotificationIdentity.ps1",
+      "runtime/node.exe": "runtime/node.exe"
     },
     "icon": [
       "icons/32x32.png",

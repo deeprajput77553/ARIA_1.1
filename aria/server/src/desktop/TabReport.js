@@ -22,12 +22,12 @@ export function formatTabListReport(tabs = []) {
                 tabs: [],
             });
         }
-        const cleanName = String(tab.name || '')
+        const cleanName = String(tab.name || tab.title || '')
             .replace(/\s*-\s*Memory usage\s*-\s*[\d.]+\s*[KMG]B/i, '')
             .trim();
         grouped.get(key).tabs.push({
             name: cleanName || 'Untitled tab',
-            active: Boolean(tab.isSelected),
+            active: Boolean(tab.isSelected ?? tab.active),
             isPrivate: Boolean(tab.isPrivate),
         });
     }

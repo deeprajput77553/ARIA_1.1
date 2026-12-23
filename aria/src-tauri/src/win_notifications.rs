@@ -2,18 +2,25 @@
 mod imp {
     use std::fs;
     use std::io::{BufRead, BufReader, Write};
-    use std::net::TcpListener;
+    use std::net::{SocketAddr, TcpListener, TcpStream};
     use std::path::PathBuf;
     use std::sync::mpsc;
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
     use tauri::Manager;
+    use windows::core::w;
     use windows::ApplicationModel::AppInfo;
+    use windows::Foundation::TypedEventHandler;
     use windows::UI::Notifications::Management::{
         UserNotificationListener, UserNotificationListenerAccessStatus,
     };
-    use windows::UI::Notifications::{KnownNotificationBindings, NotificationKinds, UserNotification};
-    use windows::Win32::Foundation::APPMODEL_ERROR_NO_PACKAGE;
-    use windows::Win32::Storage::Packaging::Appx::GetCurrentPackageFullName;
+    use windows::UI::Notifications::{
+        KnownNotificationBindings, NotificationKinds, UserNotification,
+        UserNotificationChangedEventArgs,
+    };
+    use windows::Win32::Foundation::{APPMODEL_ERROR_NO_PACKAGE, ERROR_INSUFFICIENT_BUFFER};
+    use windows::Win32::Storage::Packaging::Appx::{
+        GetCurrentPackageFullName, GetPackagesByPackageFamily,
+    };
     use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
 
     const BRIDGE_FILE_NAME: &str = "win-notifications-bridge.json";
@@ -29,6 +36,21 @@ mod imp {
         let mut len: u32 = 0;
         let err = unsafe { GetCurrentPackageFullName(&mut len, None) };
         err != APPMODEL_ERROR_NO_PACKAGE
+    }
+
+    pub fn is_packaged_identity_registered() -> bool {
+        let mut count: u32 = 0;
+        let mut buf_len: u32 = 0;
+        let err = unsafe {
+            GetPackagesByPackageFamily(
+                w!("Aria.DesktopApp_a51mam56chz96"),
+                &mut count,
+                None,
+                &mut buf_len,
+                None,
+            )
+        };
+        err == ERROR_INSUFFICIENT_BUFFER || count > 0
     }
 
     fn init_winrt_mta() {
@@ -285,12 +307,118 @@ mod imp {
         }
     }
 
+    fn make_notif_key(item: &serde_json::Value) -> String {
+        let id = item.get("id").and_then(|v| v.as_str()).unwrap_or("");
+        let source = item.get("sourceName").and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
+        let title = item.get("title").and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
+        let body = item.get("body").and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
+        format!("{source}|{id}|{title}|{body}")
+    }
+
+    fn post_notification_to_backend(item: &serde_json::Value) {
+        let addr = SocketAddr::from(([127, 0, 0, 1], 4200));
+        let body = item.to_string();
+        if let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(300)) {
+            let _ = stream.set_write_timeout(Some(Duration::from_millis(400)));
+            let req = format!(
+                "POST /api/notifications/ingest HTTP/1.1\r\nHost: 127.0.0.1:4200\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            let _ = stream.write_all(req.as_bytes());
+        }
+    }
+
+    fn sync_new_notifications(
+        app: &tauri::AppHandle,
+        seen: &std::sync::Mutex<std::collections::HashSet<String>>,
+        seed_only: bool,
+    ) {
+        let snap = read_windows_notifications(app, 15);
+        if snap.get("available").and_then(|v| v.as_bool()) != Some(true) {
+            return;
+        }
+        let Some(items) = snap.get("notifications").and_then(|v| v.as_array()) else {
+            return;
+        };
+        let mut to_push = Vec::new();
+        if let Ok(mut guard) = seen.lock() {
+            for item in items.iter().rev() {
+                let key = make_notif_key(item);
+                if guard.insert(key) && !seed_only {
+                    to_push.push(item.clone());
+                }
+            }
+            if guard.len() > 200 {
+                guard.clear();
+                for item in items {
+                    guard.insert(make_notif_key(item));
+                }
+            }
+        }
+        for item in to_push {
+            post_notification_to_backend(&item);
+        }
+    }
+
+    fn subscribe_notification_changed(app: &tauri::AppHandle) {
+        if !has_package_identity() {
+            return;
+        }
+        let app_clone = app.clone();
+        std::thread::spawn(move || {
+            init_winrt_mta();
+            let seen = std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashSet::<String>::new()));
+            let mut seeded = false;
+            let mut _token_holder: Option<(UserNotificationListener, i64)> = None;
+
+            loop {
+                let listener_opt = UserNotificationListener::Current().ok();
+                let allowed = listener_opt
+                    .as_ref()
+                    .and_then(|l| l.GetAccessStatus().ok())
+                    == Some(UserNotificationListenerAccessStatus::Allowed);
+
+                if allowed {
+                    if !seeded {
+                        // Seed existing notifications so Aria doesn't announce old history on launch
+                        sync_new_notifications(&app_clone, &seen, true);
+                        seeded = true;
+                    } else {
+                        sync_new_notifications(&app_clone, &seen, false);
+                    }
+
+                    if _token_holder.is_none() {
+                        if let Some(listener) = listener_opt {
+                            let app_cb = app_clone.clone();
+                            let seen_cb = seen.clone();
+                            let handler = TypedEventHandler::<
+                                UserNotificationListener,
+                                UserNotificationChangedEventArgs,
+                            >::new(move |_sender, _args| {
+                                let app_inner = app_cb.clone();
+                                let seen_inner = seen_cb.clone();
+                                std::thread::spawn(move || sync_new_notifications(&app_inner, &seen_inner, false));
+                                Ok(())
+                            });
+                            if let Ok(token) = listener.NotificationChanged(&handler) {
+                                _token_holder = Some((listener, token));
+                            }
+                        }
+                    }
+                }
+
+                std::thread::sleep(Duration::from_secs(4));
+            }
+        });
+    }
+
     pub fn start_notification_bridge(app: tauri::AppHandle) -> Option<String> {
         let listener = TcpListener::bind("127.0.0.1:0").ok()?;
         let port = listener.local_addr().ok()?.port();
         let url = format!("http://127.0.0.1:{}/notifications", port);
 
         write_bridge_discovery(&app, &url);
+        subscribe_notification_changed(&app);
 
         std::thread::spawn(move || {
             for stream in listener.incoming() {
@@ -335,7 +463,20 @@ mod imp {
 }
 
 #[cfg(target_os = "windows")]
-pub use imp::{cleanup_bridge_discovery, read_windows_notifications, start_notification_bridge};
+pub use imp::{
+    cleanup_bridge_discovery, has_package_identity, is_packaged_identity_registered,
+    read_windows_notifications, start_notification_bridge,
+};
+
+#[cfg(not(target_os = "windows"))]
+pub fn has_package_identity() -> bool {
+    false
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn is_packaged_identity_registered() -> bool {
+    false
+}
 
 #[cfg(not(target_os = "windows"))]
 pub fn read_windows_notifications(_app: &tauri::AppHandle, _limit: usize) -> serde_json::Value {

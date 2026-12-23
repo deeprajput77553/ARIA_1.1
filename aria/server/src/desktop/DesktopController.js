@@ -284,12 +284,36 @@ export class DesktopController {
             (steps[0].action === 'hotkey' && Array.isArray(steps[0].keys) && steps[0].keys.map(k => String(k).toLowerCase()).join('+') === 'win+l')
         );
 
+        const WIN_SDK_INPUT_ACTIONS = new Set([
+            'click', 'double_click', 'right_click', 'move_mouse',
+            'type_text', 'hotkey', 'scroll', 'wait', 'lock_screen', 'open_url',
+        ]);
+        const allSupportedBySdk = steps.every((s) => WIN_SDK_INPUT_ACTIONS.has(s.action));
+
         let result = null;
         if (isSingleLock && winSdkClient.isAvailable()) {
             try {
                 const sdkRes = await winSdkClient.lockScreen(2500);
                 result = { ok: true, results: [{ action: 'lock_screen', ok: Boolean(sdkRes?.locked ?? true), via: 'AriaWinSdk' }] };
             } catch {
+                result = null;
+            }
+        } else if (allSupportedBySdk && winSdkClient.isAvailable()) {
+            try {
+                const sdkRes = await winSdkClient.executeActions(steps, {
+                    allowElevated: Boolean(meta.allowElevated),
+                    timeoutMs: 15_000,
+                });
+                if (sdkRes?.requiresElevation) {
+                    throw new Error(sdkRes.error || 'Target window is elevated (Administrator). Enable Ask First elevation to control it.');
+                }
+                if (sdkRes?.ok && Array.isArray(sdkRes.results)) {
+                    result = { ok: true, results: sdkRes.results, via: 'AriaWinSdk' };
+                }
+            } catch (sdkErr) {
+                if (/Administrator|UIPI|elevated/i.test(sdkErr.message)) {
+                    throw sdkErr;
+                }
                 result = null;
             }
         }

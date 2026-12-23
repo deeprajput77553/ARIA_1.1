@@ -30,6 +30,8 @@ function normalizeRouterResponse(raw) {
     else if (target.includes('document') || target.includes('docx') || target.includes('pdf')) normalized.mode = 'document';
     else if (target.includes('terminal') || target.includes('shell'))   normalized.mode = 'terminal';
     else if (target.includes('feature') || target.includes('plugin'))   normalized.mode = 'feature';
+    else if (target.includes('subagent'))                                normalized.mode = 'subagent';
+    else if (target.includes('agent'))                                   normalized.mode = 'agent';
     else                                                                 normalized.mode = 'reactive';
 
     normalized.extraPrompt  = raw.extra_prompt || raw.extraPrompt || raw['extra prompt'] || raw.prompt || '';
@@ -43,9 +45,21 @@ function normalizeRouterResponse(raw) {
     // Multi-intent: if router returns sub_tasks array
     normalized.subTasks = Array.isArray(raw.sub_tasks) ? raw.sub_tasks : [];
     
-    // Automatically switch to subagent orchestration if multiple tasks exist
-    if (normalized.subTasks.length > 1 && normalized.mode !== 'terminal' && normalized.mode !== 'feature') {
-        normalized.mode = 'subagent';
+    // Automatically switch to subagent orchestration ONLY for non-tool parallel tasks.
+    // Multi-step desktop/GUI sequences stay in DesktopPipeline; mixed multi-tool tasks go to AgentLoop!
+    if (
+        normalized.subTasks.length > 1
+        && normalized.mode !== 'terminal'
+        && normalized.mode !== 'feature'
+        && normalized.mode !== 'desktop'
+        && normalized.mode !== 'desktop_tabs'
+        && normalized.mode !== 'notification'
+        && normalized.mode !== 'document'
+        && normalized.mode !== 'agent'
+    ) {
+        const combined = normalized.subTasks.map((t) => (typeof t === 'string' ? t : JSON.stringify(t))).join(' ');
+        const usesTools = /\b(tab|tabs|notifi\w*|toast|trigger|remind|schedule|brave|chrome|edge|firefox|spotify|whatsapp|slack|open|launch|click|type|scroll|switch|file|workspace|speak|say)\b/i.test(combined);
+        normalized.mode = usesTools ? 'agent' : 'subagent';
     }
 
     return normalized;
@@ -54,7 +68,7 @@ function normalizeRouterResponse(raw) {
 function validateRoute(r) {
     if (!r || typeof r !== 'object') return false;
     return (
-        ['reactive','complex','terminal','feature','subagent','document','desktop','desktop_tabs','notification','trigger'].includes(r.mode) &&
+        ['reactive','complex','terminal','feature','subagent','agent','document','desktop','desktop_tabs','notification','trigger'].includes(r.mode) &&
         ['low','high'].includes(r.complexity) &&
         typeof r.intent === 'string' &&
         (r.mode !== 'feature' || (typeof r.featureName === 'string' && r.featureName.trim() && r.featureName !== 'null'))
@@ -70,8 +84,19 @@ function extractNotificationAppFilter(text = '') {
 function deriveFallbackRoute(prompt = '') {
     const text = String(prompt || '').trim();
     const mentionsNotif = /\bnotifi?(?:c(?:a|ac)|ac)?tion?s?\b|\bnotifs?\b/i.test(text);
+    const mentionsTabs = /\b(?:browser\s+)?tabs?\b/i.test(text);
+    const asksDesktop = /\b(open|launch|focus|switch\s+to|lock\s+(?:my\s+)?(?:screen|laptop|pc)|play\s+(?:the\s+)?song|continue\s+play)/i.test(text)
+        && !/\b(how\s+(?:do|to|does)|what\s+is|can\s+you\s+explain|why\s+does)\b/i.test(text);
+    const asksSendNotif = /\b(send|show|display|trigger|pop|notify)\b/i.test(text);
+
+    if (mentionsTabs && mentionsNotif && asksSendNotif) {
+        return makeRoute('agent', 'high', 'tabs_and_notification_agent', '', 0.85);
+    }
+    if (mentionsNotif && asksDesktop && /\b(read|check|list|get|summar\w*|send|notify)\b/i.test(text)) {
+        return makeRoute('agent', 'high', 'notification_and_desktop_agent', '', 0.85);
+    }
     if (mentionsNotif) {
-        const asksToSend = /\b(send|show|display|trigger|pop|notify)\b/i.test(text);
+        const asksToSend = asksSendNotif;
         const asksSummary = /\b(summary|summarize|recent|latest|unread)\b/i.test(text);
         const asksToRead = /\b(read|check|list|get|show|what(?:'s| are)|any)\b/i.test(text);
         if (asksToSend && asksSummary) {
@@ -85,6 +110,9 @@ function deriveFallbackRoute(prompt = '') {
                 limit: 10,
             });
         }
+    }
+    if (asksDesktop) {
+        return makeRoute('desktop', 'low', 'desktop_action_fallback', '', 0.8);
     }
     return makeRoute('reactive', 'low', 'fallback',
         `Answer helpfully. User said: "${text}"`, 0.5);
@@ -120,7 +148,7 @@ JSON SCHEMA:
 {
   "message_summary": "brief_intent_label",
   "complexity": "low" | "high",
-  "target_model": "reactive" | "complex" | "terminal" | "feature" | "document" | "desktop" | "desktop_tabs" | "notification" | "trigger",
+  "target_model": "reactive" | "complex" | "terminal" | "feature" | "agent" | "document" | "desktop" | "desktop_tabs" | "notification" | "trigger",
   "extra_prompt": "extracted topic or instruction",
   "confidence": 0.0-1.0,
   "feature_metadata": { "name": null | "${pluginNames}", "params": {} },
@@ -135,9 +163,10 @@ CLASSIFICATION RULES:
    - "reactive" → greetings, general questions, chatting, status checks, and questions about whether Aria can perform an action. A capability question is not authorization to operate the desktop.
    - "desktop" → perform a requested desktop action: open/launch apps or websites, switch/focus windows or tabs, click/type/scroll on screen, or inspect and interact with a visible web form or practice quiz. Select this only when the user explicitly asks Aria to operate the desktop, not when they only ask whether it can.
    - "desktop_tabs" → inspect and report currently open browser tabs without changing the desktop. Select this only when the user asks for information about their open tabs.
-   - "notification" → send a requested Windows desktop notification. Put only the exact notification body in feature_metadata.params.message. If the user asks to send it after a delay (e.g. "after 10 sec", "in 5 minutes"), also set feature_metadata.params.delay_seconds (number of seconds). Do not select this merely because the user mentions notifications.
-   - "trigger" → schedule a time-based, recurring, or condition-based trigger that wakes Aria and runs an action or notification (e.g. "wake up in 2 minutes and check my tabs", "when chrome opens, notify me", "every 5 minutes remind me to drink water"). Set feature_metadata.params: { kind: "time"|"interval"|"condition", delay_seconds?: number, interval_seconds?: number, condition_type?: "window_open"|"process_running"|"file_exists", condition_target?: string, action_type: "notification"|"prompt", message?: string, prompt?: string }.
-   - "feature" → user requests a standalone tool/plugin (e.g. "generate a picture", "search wikipedia"). Set feature_metadata.name.
+   - "notification" → SEND/SHOW a new Windows desktop notification toast. Put only the exact notification body in feature_metadata.params.message. If the user asks to send it after a delay (e.g. "after 10 sec", "in 5 minutes"), also set feature_metadata.params.delay_seconds (number of seconds). Do NOT select this when the user asks to CHECK, READ, SEE, LIST, or SUMMARIZE existing notifications!
+   - "trigger" → schedule a time-based, recurring, or condition-based trigger that wakes Aria and runs an action or notification (e.g. "wake up in 2 minutes and check my tabs", "when chrome opens, notify me", "when I get a WhatsApp notification, tell me", "every 5 minutes remind me to drink water"). Set feature_metadata.params: { kind: "time"|"interval"|"condition", delay_seconds?: number, interval_seconds?: number, condition_type?: "window_open"|"process_running"|"file_exists"|"notification_received", condition_target?: string, action_type: "notification"|"prompt", message?: string, prompt?: string }.
+   - "agent" → unified tool-calling loop for mixed or multi-tool requests combining two or more capabilities (e.g. "check my other tabs and send me a notification", "read my WhatsApp notifications and schedule a reminder", "list workspace files and notify me"). Do NOT use for simple single-capability requests.
+   - "feature" → user requests a standalone tool/plugin (e.g. "generate a picture", "search wikipedia", "check/read my notifications"). Set feature_metadata.name.
    - "document" → create/generate reports, manuals, docx/pdf files.
    - "complex" → write scripts, write code files, build projects.
    - "terminal" → run shell/CLI commands directly (e.g. npm/git/python/dir).
@@ -145,7 +174,7 @@ CLASSIFICATION RULES:
    - "low" → greetings, single commands, opening apps/websites, basic questions, quick feature runs.
    - "high" → writing files, document compiling, multiple tasks.
 3. sub_tasks:
-   - ONLY specify non-empty sub_tasks if the user explicitly asks to perform MULTIPLE distinct tasks (e.g., "write a script AND run it"). Otherwise, keep it as [].
+   - ONLY specify non-empty sub_tasks for MULTIPLE independent text/research/code tasks. For sequential desktop/browser workflows (e.g. "open brave, play spotify, switch to whatsapp"), keep target_model as "desktop" and sub_tasks as [] so DesktopPipeline runs them sequentially with real GUI tools.
 
 EXAMPLES:
 
@@ -197,6 +226,18 @@ JSON:
   "sub_tasks": []
 }
 
+User: "can u check my notifications"
+JSON:
+{
+  "message_summary": "read_notifications",
+  "complexity": "low",
+  "target_model": "feature",
+  "extra_prompt": "",
+  "confidence": 1.0,
+  "feature_metadata": { "name": "read_notifications", "params": { "app": "", "limit": 10 } },
+  "sub_tasks": []
+}
+
 User: "which browser tabs are open?"
 JSON:
 {
@@ -205,6 +246,30 @@ JSON:
   "target_model": "desktop_tabs",
   "extra_prompt": "",
   "confidence": 1.0,
+  "feature_metadata": { "name": null, "params": {} },
+  "sub_tasks": []
+}
+
+User: "check my other tabs and send me a notification with the summary"
+JSON:
+{
+  "message_summary": "tabs_and_notification",
+  "complexity": "high",
+  "target_model": "agent",
+  "extra_prompt": "",
+  "confidence": 0.95,
+  "feature_metadata": { "name": null, "params": {} },
+  "sub_tasks": []
+}
+
+User: "read my WhatsApp notifications and schedule a reminder in 10 minutes"
+JSON:
+{
+  "message_summary": "notifications_and_reminder",
+  "complexity": "high",
+  "target_model": "agent",
+  "extra_prompt": "",
+  "confidence": 0.95,
   "feature_metadata": { "name": null, "params": {} },
   "sub_tasks": []
 }

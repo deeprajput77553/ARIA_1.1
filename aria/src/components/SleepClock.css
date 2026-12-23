@@ -672,3 +672,81 @@
     .sleep-clock-overlay .sc-dials-container { left: 50%; }
     .sleep-clock-overlay .sc-widgets-container { position: relative; right: auto; top: auto; transform: none; width: 100%; max-height: none; margin-top: 20px; }
 }
+
+
+/* ── Centered & Fully Responsive Sleep Clock Layout (widgets & matrix removed) ── */
+.sleep-clock-overlay {
+    padding: clamp(20px, 4vh, 48px) clamp(20px, 4vw, 64px) clamp(20px, 3.5vh, 36px);
+}
+
+.sleep-clock-overlay .sc-clock-core {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sleep-clock-overlay .sc-clock-readout {
+    position: relative;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 1.8vh, 18px);
+    pointer-events: none;
+}
+
+.sleep-clock-overlay .sc-hour-display {
+    position: static;
+    left: auto;
+    font-size: clamp(4.5rem, min(18vw, 24vh), 10.5rem);
+    letter-spacing: clamp(-2px, -0.35vw, -5px);
+}
+
+.sleep-clock-overlay .sc-selection-capsule {
+    position: static;
+    left: auto;
+    height: clamp(48px, 7vh, 68px);
+    width: clamp(120px, 14vw, 160px);
+    border-radius: 999px;
+}
+
+.sleep-clock-overlay .sc-capsule-value {
+    font-size: clamp(1.35rem, 2.5vw, 2rem);
+}
+
+.sleep-clock-overlay .sc-capsule-sec-value {
+    font-size: clamp(0.95rem, 1.6vw, 1.3rem);
+}
+
+.sleep-clock-overlay .sc-dials-container {
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) scale(0.82);
+    transform-origin: center center;
+}
+
+@media (max-height: 900px), (max-width: 1360px) {
+    .sleep-clock-overlay .sc-dials-container {
+        transform: translate(-50%, -50%) scale(0.7);
+    }
+}
+
+@media (max-height: 760px), (max-width: 1024px) {
+    .sleep-clock-overlay .sc-dials-container {
+        transform: translate(-50%, -50%) scale(0.56);
+    }
+}
+
+@media (max-height: 620px), (max-width: 720px) {
+    .sleep-clock-overlay .sc-dials-container {
+        transform: translate(-50%, -50%) scale(0.44);
+    }
+    .sleep-clock-overlay .sc-sleep-badge {
+        font-size: 0.6rem;
+        padding: 5px 10px;
+    }
+}

@@ -4,10 +4,11 @@
 // exits cleanly to free ~100% of background RAM & CPU. When the user wakes Aria,
 // the supervisor respawns aria.js automatically on demand.
 
+import fs from 'fs';
 import http from 'http';
 import net from 'net';
 import path from 'path';
-import { spawn } from 'child_process';
+import { execFile, spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -342,3 +343,54 @@ server.listen(PUBLIC_PORT, () => {
     console.log(`[Supervisor] Listening on http://localhost:${PUBLIC_PORT} (worker port ${WORKER_PORT})`);
     startWorker('startup');
 });
+
+// Watch persisted triggers while worker is sleeping so 0%-RAM deep sleep still wakes on schedule
+const TRIGGERS_FILE = path.join(__dirname, '.aria-triggers.json');
+let checkingTriggers = false;
+setInterval(async () => {
+    if (checkingTriggers || state !== 'sleeping' || worker) return;
+    if (!fs.existsSync(TRIGGERS_FILE)) return;
+    checkingTriggers = true;
+    try {
+        const raw = JSON.parse(fs.readFileSync(TRIGGERS_FILE, 'utf8'));
+        const list = Array.isArray(raw?.triggers) ? raw.triggers : [];
+        const now = Date.now();
+        let shouldWake = false;
+
+        for (const t of list) {
+            if (!t || t.status !== 'active') continue;
+            if ((t.kind === 'time' || t.kind === 'interval') && Number(t.nextFireAt) > 0 && Number(t.nextFireAt) <= now) {
+                shouldWake = true;
+                break;
+            }
+            if (t.kind === 'condition' && t.condition?.type === 'file_exists' && t.condition?.target) {
+                if (fs.existsSync(t.condition.target)) {
+                    shouldWake = true;
+                    break;
+                }
+            }
+            if (t.kind === 'condition' && t.condition?.type === 'process_running' && t.condition?.target && process.platform === 'win32') {
+                const target = String(t.condition.target).toLowerCase().replace(/\.exe$/i, '');
+                const running = await new Promise((resolve) => {
+                    execFile('tasklist', ['/FO', 'CSV', '/NH'], { timeout: 2000, windowsHide: true }, (err, stdout) => {
+                        if (err) return resolve(false);
+                        resolve(String(stdout || '').toLowerCase().includes(`${target}.exe`) || String(stdout || '').toLowerCase().includes(`"${target}"`));
+                    });
+                });
+                if (running) {
+                    shouldWake = true;
+                    break;
+                }
+            }
+        }
+
+        if (shouldWake && state === 'sleeping' && !worker) {
+            console.log('[Supervisor] Persisted trigger due — waking Aria worker...');
+            startWorker('trigger_wake');
+        }
+    } catch {
+        // Ignore malformed trigger file during concurrent write
+    } finally {
+        checkingTriggers = false;
+    }
+}, 4000).unref();

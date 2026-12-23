@@ -674,17 +674,30 @@ body {
 
 .thinking-dots {
     display: inline-flex;
+    align-items: center;
     gap: 3px;
+    color: var(--text-muted, #94a3b8);
 }
 
-.thinking-dots span {
+.thinking-dots .thinking-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    margin-right: 4px;
+    animation: none;
+    opacity: 0.88;
+}
+
+.thinking-dots span:not(.thinking-label) {
+    display: inline-block;
     animation: bounceThinking 1.4s infinite both;
-    font-size: 1.4rem;
-    line-height: 0.5;
+    font-size: 1.05rem;
+    line-height: 1;
+    opacity: 0.45;
 }
 
-.thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
-.thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+.thinking-dots span:nth-child(2) { animation-delay: 0s; }
+.thinking-dots span:nth-child(3) { animation-delay: 0.2s; }
+.thinking-dots span:nth-child(4) { animation-delay: 0.4s; }
 
 /* Collapsible inline pipeline visualizer */
 .inline-pipeline-box {
@@ -875,11 +888,39 @@ body {
 .chat-current-step {
     display: flex;
     align-items: center;
-    gap: 7px;
+    flex-wrap: wrap;
+    gap: 6px;
     margin-top: 10px;
     color: var(--cyan);
     font-size: 0.78rem;
     font-weight: 550;
+}
+
+.chat-current-step-phase {
+    white-space: nowrap;
+}
+
+.chat-current-step-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(0, 242, 254, 0.12);
+    border: 1px solid rgba(0, 242, 254, 0.28);
+    color: var(--cyan);
+    white-space: nowrap;
+}
+
+.chat-current-step-detail {
+    color: var(--text-muted, #94a3b8);
+    font-weight: 450;
+    font-size: 0.75rem;
+    max-width: 440px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -11109,3 +11150,451 @@ body {
 }
 
 
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   OPTION C — CALM MIDNIGHT GLASS THEME LAYER
+   Restrained desktop aesthetic: flat midnight-slate surfaces, hairline borders,
+   signature cyan->violet gradient ONLY on logo, active nav bar, and send btn.
+   Does NOT alter OrbPage shaders, DNA canvas, or MiniOrbWidget behavior.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root:not([data-theme="light"]) {
+    --mg-canvas: #0b0e17;
+    --mg-sidebar: rgba(14, 19, 32, 0.94);
+    --mg-surface: rgba(19, 25, 41, 0.82);
+    --mg-surface-elevated: rgba(24, 31, 50, 0.9);
+    --mg-border: rgba(148, 163, 184, 0.12);
+    --mg-border-hover: rgba(148, 163, 184, 0.24);
+    --mg-text: #eef2f9;
+    --mg-muted: #93a1b8;
+    --mg-subtle: #64748b;
+    --mg-brand: linear-gradient(135deg, #22d3ee 0%, #818cf8 55%, #a855f7 100%);
+    --bg-gradient: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(56, 189, 248, 0.08) 0%, rgba(11, 14, 23, 0) 60%), #0b0e17;
+    --panel-bg: rgba(19, 25, 41, 0.78);
+    --panel-border: rgba(148, 163, 184, 0.12);
+    --border-hover: rgba(148, 163, 184, 0.24);
+}
+
+:root:not([data-theme="light"]) body {
+    background: var(--bg-gradient);
+    color: var(--mg-text);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ── Unified Calm Sidebar ───────────────────────────────────────────────── */
+:root:not([data-theme="light"]) .navbar-sidebar {
+    background: var(--mg-sidebar);
+    border-right: 1px solid var(--mg-border);
+    box-shadow: none;
+    backdrop-filter: blur(18px);
+}
+
+:root:not([data-theme="light"]) .navbar-brand {
+    border-bottom: 1px solid var(--mg-border);
+}
+
+:root:not([data-theme="light"]) .navbar-item {
+    border-radius: 9px;
+    font-weight: 550;
+    color: var(--mg-muted);
+    transition: background 0.16s ease, color 0.16s ease;
+}
+
+:root:not([data-theme="light"]) .navbar-item:hover {
+    background: rgba(148, 163, 184, 0.08);
+    border-color: transparent;
+    color: var(--mg-text);
+    box-shadow: none;
+}
+
+:root:not([data-theme="light"]) .navbar-item:hover .navbar-icon svg {
+    transform: none;
+    filter: none;
+    color: var(--mg-text);
+}
+
+:root:not([data-theme="light"]) .navbar-item.active {
+    background: rgba(255, 255, 255, 0.055);
+    border-color: rgba(148, 163, 184, 0.14);
+    color: var(--mg-text);
+    box-shadow: none;
+}
+
+:root:not([data-theme="light"]) .navbar-item.active::before {
+    background: var(--mg-brand);
+    box-shadow: none;
+    width: 2.5px;
+    height: 54%;
+    top: 23%;
+}
+
+:root:not([data-theme="light"]) .navbar-item.active .navbar-icon svg {
+    color: #38bdf8;
+    filter: none;
+}
+
+:root:not([data-theme="light"]) .navbar-footer {
+    border-top: 1px solid var(--mg-border);
+    padding: 12px;
+    gap: 8px;
+}
+
+:root:not([data-theme="light"]) .workspace-badge,
+:root:not([data-theme="light"]) .nav-toggle-btn,
+:root:not([data-theme="light"]) .nav-status-pill {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--mg-border);
+    box-shadow: none;
+}
+
+/* ── Chat Shell & Refined Bubbles ───────────────────────────────────────── */
+:root:not([data-theme="light"]) .chat-sidebar-panel {
+    background: rgba(12, 16, 28, 0.65);
+    border-right: 1px solid var(--mg-border);
+}
+
+:root:not([data-theme="light"]) .chat-main-content,
+:root:not([data-theme="light"]) .chat-page-container {
+    background: transparent;
+}
+
+:root:not([data-theme="light"]) .message-bubble-wrapper .message-content-text {
+    background: var(--mg-surface);
+    border: 1px solid var(--mg-border);
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+
+:root:not([data-theme="light"]) .message-bubble-wrapper.user .message-content-text {
+    background: rgba(56, 189, 248, 0.08);
+    border-color: rgba(56, 189, 248, 0.2);
+}
+
+:root:not([data-theme="light"]) .chat-current-step {
+    display: inline-flex;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(19, 25, 41, 0.8);
+    border: 1px solid var(--mg-border);
+    color: #7dd3fc;
+}
+
+/* ── Floating Glass Composer (Option C) ─────────────────────────────────── */
+.chat-input-bar-container {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 28px 18px !important;
+    background: transparent !important;
+    border-top: none !important;
+}
+
+.chat-composer-card {
+    box-sizing: border-box;
+    max-width: 780px;
+    margin: 0 auto;
+    width: 100%;
+    background: var(--mg-surface-elevated, rgba(24, 31, 50, 0.9));
+    border: 1px solid var(--mg-border, rgba(148, 163, 184, 0.16));
+    border-radius: 16px;
+    padding: 12px 14px 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(20px);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.chat-composer-card:focus-within {
+    border-color: rgba(56, 189, 248, 0.42);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.34), 0 0 0 3px rgba(56, 189, 248, 0.08);
+}
+
+.chat-composer-card .chat-input-textarea {
+    box-sizing: border-box;
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: none;
+    padding: 4px 6px 8px;
+    font-size: 0.93rem;
+    line-height: 1.5;
+    color: var(--text-main);
+    box-shadow: none;
+}
+
+.chat-composer-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+.chat-composer-toggles,
+.chat-composer-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.composer-icon-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(255, 255, 255, 0.025);
+    color: var(--text-muted, #94a3b8);
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 550;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.composer-icon-pill:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-main, #f1f5f9);
+}
+
+.composer-icon-pill:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.composer-icon-pill.is-ask {
+    color: #93c5fd;
+    border-color: rgba(147, 197, 253, 0.3);
+    background: rgba(59, 130, 246, 0.1);
+}
+
+.composer-icon-pill.is-direct {
+    color: #6ee7b7;
+    border-color: rgba(16, 185, 129, 0.3);
+    background: rgba(16, 185, 129, 0.1);
+}
+
+.composer-icon-pill.is-active-cyan {
+    color: #67e8f9;
+    border-color: rgba(34, 211, 238, 0.3);
+    background: rgba(34, 211, 238, 0.1);
+}
+
+.composer-icon-pill.is-active-violet {
+    color: #c4b5fd;
+    border-color: rgba(139, 92, 246, 0.3);
+    background: rgba(139, 92, 246, 0.1);
+}
+
+.composer-mic-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted, #94a3b8);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+}
+
+.composer-mic-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-main);
+}
+
+.composer-mic-btn.active {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #f87171;
+}
+
+.chat-composer-card .chat-send-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.chat-composer-card .chat-send-btn.active {
+    background: linear-gradient(135deg, #22d3ee 0%, #818cf8 55%, #a855f7 100%);
+    color: #0b0e17;
+    border: none;
+    box-shadow: 0 2px 12px rgba(99, 102, 241, 0.35);
+}
+
+/* ── Light Theme Overrides for Composer ─────────────────────────────────── */
+[data-theme="light"] .chat-composer-card {
+    background: rgba(255, 255, 255, 0.94);
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .composer-icon-pill {
+    background: rgba(15, 23, 42, 0.04);
+    border-color: rgba(15, 23, 42, 0.1);
+    color: #475569;
+}
+
+/* ── Clean 4-Tab Settings Page ──────────────────────────────────────────── */
+.settings-clean-shell {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 28px 32px 48px !important;
+}
+
+.settings-clean-header {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.settings-clean-header .page-title {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.settings-clean-header .page-subtitle {
+    margin: 4px 0 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.settings-tab-bar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--mg-surface, rgba(19, 25, 41, 0.72));
+    border: 1px solid var(--mg-border, rgba(148, 163, 184, 0.14));
+    width: fit-content;
+}
+
+.settings-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted, #94a3b8);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 550;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+}
+
+.settings-tab-btn:hover {
+    color: var(--text-main);
+    background: rgba(255, 255, 255, 0.045);
+}
+
+.settings-tab-btn.active {
+    background: rgba(255, 255, 255, 0.09);
+    color: var(--text-main);
+}
+
+.settings-clean-body .settings-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+:root:not([data-theme="light"]) .settings-clean-body .settings-card-item {
+    background: var(--mg-surface);
+    border: 1px solid var(--mg-border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    box-shadow: none;
+}
+
+.settings-sub-divider {
+    height: 1px;
+    background: var(--mg-border, rgba(148, 163, 184, 0.12));
+    margin: 18px 0 14px;
+}
+
+.settings-inline-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--mg-border, rgba(148, 163, 184, 0.1));
+    font-size: 0.82rem;
+    color: var(--text-main);
+    cursor: pointer;
+}
+
+.settings-inline-switch input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #38bdf8;
+    cursor: pointer;
+}
+
+.settings-disclosure-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--mg-border, rgba(148, 163, 184, 0.12));
+    background: rgba(255, 255, 255, 0.025);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 550;
+    cursor: pointer;
+}
+
+.settings-disclosure-btn span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.settings-compact-model-list {
+    margin-top: 10px;
+    max-height: 260px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.settings-compact-model-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.02);
+    font-size: 0.8rem;
+}
+
+.settings-danger-compact {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}

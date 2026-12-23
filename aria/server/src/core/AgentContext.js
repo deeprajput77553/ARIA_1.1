@@ -88,11 +88,21 @@ export class AgentContext {
 
     /** Record a tool call in structured history */
     recordToolCall(tool, params, result) {
+        let formattedResult;
+        if (typeof result === 'string') {
+            formattedResult = result;
+        } else {
+            try {
+                formattedResult = JSON.stringify(result);
+            } catch {
+                formattedResult = String(result);
+            }
+        }
         this.toolCallHistory.push({
             ts: new Date().toISOString(),
             tool,
-            params: typeof params === 'object' ? JSON.stringify(params).slice(0, 200) : String(params),
-            result: String(result).slice(0, 500)
+            params: typeof params === 'object' ? JSON.stringify(params).slice(0, 240) : String(params),
+            result: formattedResult.slice(0, 500)
         });
     }
 

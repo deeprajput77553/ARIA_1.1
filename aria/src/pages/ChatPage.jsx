@@ -101,8 +101,9 @@ function ChatPage({
             if (msg.id === 'ai-pending') {
 
     return (
-                    <span className="thinking-dots">
-                        <span>.</span><span>.</span><span>.</span>
+                    <span className="thinking-dots" aria-label="Aria is thinking">
+                        <span className="thinking-label">Thinking</span>
+                        <span>•</span><span>•</span><span>•</span>
                     </span>
                 );
             }
@@ -939,7 +940,7 @@ function ChatPage({
                                             </div>
 
                                             {msg.id === 'ai-pending' && msg.pipeline && (
-                                                <CompactPipelineProgress pipelineState={msg.pipeline} />
+                                                <CompactPipelineProgress pipelineState={msg.pipeline} autoTag={msg.autoTag || null} />
                                             )}
                                             
                                             {/* Collapse / Expand toggle for long messages */}
@@ -967,110 +968,89 @@ function ChatPage({
                     </div>
 
                     <div className="chat-input-bar-container">
-                        <div className="task-policy-tag-bar">
-                            <span className="task-policy-label">Task Mode Tags:</span>
-                            <button
-                                type="button"
-                                disabled={!connected}
-                                onClick={() => onTogglePermission?.(true)}
-                                className={`policy-tag-chip ${requireConfirm ? 'active-ask' : ''}`}
-                                title="ARIA asks your confirmation before running desktop GUI or mutating tasks"
-                            >
-                                <ShieldCheck size={12} /> Ask Permission
-                            </button>
-                            <button
-                                type="button"
-                                disabled={!connected}
-                                onClick={() => onTogglePermission?.(false)}
-                                className={`policy-tag-chip ${!requireConfirm ? 'active-direct' : ''}`}
-                                title="ARIA executes safe desktop & terminal tasks directly without pausing"
-                            >
-                                <Zap size={12} /> Run Directly
-                            </button>
-                            <span className="task-policy-divider" />
-                            <button
-                                type="button"
-                                disabled={!connected}
-                                onClick={() => onToggleVision?.()}
-                                className={`policy-tag-chip ${visionStatus?.enabled ? 'active-eye' : ''}`}
-                                title="Toggle Screen Awareness (OCR & Vision)"
-                            >
-                                {visionStatus?.enabled ? <Eye size={12} /> : <EyeOff size={12} />}
-                                {visionStatus?.enabled ? 'Eyes: ON' : 'Eyes: OFF'}
-                            </button>
-                            <button
-                                type="button"
-                                disabled={!connected}
-                                onClick={() => onToggleDesktop?.()}
-                                className={`policy-tag-chip ${desktopStatus?.enabled ? 'active-ctrl' : ''}`}
-                                title="Toggle Desktop Mouse/Keyboard Control"
-                            >
-                                <MousePointerClick size={12} />
-                                {desktopStatus?.enabled ? 'Control: ON' : 'Control: OFF'}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => onToggleChatVoiceOutput?.()}
-                                className={`policy-tag-chip ${chatVoiceOutput ? 'active-voice' : ''}`}
-                                title={chatVoiceOutput ? 'Orb Audio Output: ON (speaks replies from Chat)' : 'Orb Audio Output: OFF (click to hear Aria speak replies)'}
-                            >
-                                {chatVoiceOutput ? <Volume2 size={12} /> : <VolumeX size={12} />}
-                                {chatVoiceOutput ? 'Orb Audio: ON' : 'Orb Audio: OFF'}
-                            </button>
-                            <span className="task-policy-hint" title="Inline tags also work in any message">
-                                #ask / #direct
-                            </span>
-                        </div>
-                        <div className="chat-input-wrapper">
+                        <div className="chat-composer-card">
                             <textarea
                                 className="chat-input-textarea"
-                                placeholder={connected ? "Ask Aria anything or run commands (/models, /profile, /clear)..." : "Connecting to server..."}
+                                placeholder={connected ? "Ask Aria anything..." : "Connecting to server..."}
                                 value={inputText}
                                 onChange={(e) => setInputText(e.target.value)}
                                 onKeyDown={handleKeyDown}
                                 disabled={!connected}
                                 rows={1}
                             />
-                            <button 
-                                type="button"
-                                className={`chat-mic-btn ${isListening ? 'active' : ''}`}
-                                onClick={toggleSpeech}
-                                title={isListening ? "Listening... click to stop" : "Voice input (Speak)"}
-                                style={{
-                                    background: isListening ? 'rgba(239, 68, 68, 0.2)' : 'transparent',
-                                    border: isListening ? '1px solid #ef4444' : 'none',
-                                    color: isListening ? '#ef4444' : 'var(--text-muted, #888)',
-                                    borderRadius: '8px',
-                                    padding: '8px',
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    marginRight: '4px',
-                                    transition: 'all 0.2s ease'
-                                }}
-                            >
-                                {isListening ? <MicOff size={16} /> : <Mic size={16} />}
-                            </button>
-                            {isAriaThinking ? (
-                                <button 
-                                    className="chat-stop-btn active"
-                                    onClick={handleStopResponse}
-                                    title="Stop generating"
-                                >
-                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4 14H8V8h8v8z"/>
-                                    </svg>
-                                </button>
-                            ) : (
-                                <button 
-                                    className={`chat-send-btn ${inputText.trim() && connected ? 'active' : ''}`}
-                                    onClick={handleSend}
-                                    disabled={!inputText.trim() || !connected}
-                                >
-                                    <Send size={16} />
-                                </button>
-                            )}
+                            <div className="chat-composer-toolbar">
+                                <div className="chat-composer-toggles">
+                                    <button
+                                        type="button"
+                                        disabled={!connected}
+                                        onClick={() => onTogglePermission?.(!requireConfirm)}
+                                        className={`composer-icon-pill ${requireConfirm ? 'is-ask' : 'is-direct'}`}
+                                        title={requireConfirm ? 'Ask Permission before GUI/mutating actions (click for Run Directly)' : 'Run Directly without pausing (click for Ask Permission)'}
+                                    >
+                                        {requireConfirm ? <ShieldCheck size={13} /> : <Zap size={13} />}
+                                        <span>{requireConfirm ? 'Ask' : 'Auto'}</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={!connected}
+                                        onClick={() => onToggleVision?.()}
+                                        className={`composer-icon-pill ${visionStatus?.enabled ? 'is-active-cyan' : ''}`}
+                                        title="Toggle Screen Awareness (OCR & Vision)"
+                                    >
+                                        {visionStatus?.enabled ? <Eye size={13} /> : <EyeOff size={13} />}
+                                        <span>Eyes</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={!connected}
+                                        onClick={() => onToggleDesktop?.()}
+                                        className={`composer-icon-pill ${desktopStatus?.enabled ? 'is-active-violet' : ''}`}
+                                        title="Toggle Desktop Mouse/Keyboard Control"
+                                    >
+                                        <MousePointerClick size={13} />
+                                        <span>Control</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => onToggleChatVoiceOutput?.()}
+                                        className={`composer-icon-pill ${chatVoiceOutput ? 'is-active-violet' : ''}`}
+                                        title={chatVoiceOutput ? 'Voice Output: ON' : 'Voice Output: OFF'}
+                                    >
+                                        {chatVoiceOutput ? <Volume2 size={13} /> : <VolumeX size={13} />}
+                                    </button>
+                                </div>
+
+                                <div className="chat-composer-actions">
+                                    <button
+                                        type="button"
+                                        className={`composer-mic-btn ${isListening ? 'active' : ''}`}
+                                        onClick={toggleSpeech}
+                                        title={isListening ? "Listening... click to stop" : "Voice input (Speak)"}
+                                    >
+                                        {isListening ? <MicOff size={15} /> : <Mic size={15} />}
+                                    </button>
+                                    {isAriaThinking ? (
+                                        <button
+                                            className="chat-stop-btn active"
+                                            onClick={handleStopResponse}
+                                            title="Stop generating"
+                                        >
+                                            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+                                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4 14H8V8h8v8z"/>
+                                            </svg>
+                                        </button>
+                                    ) : (
+                                        <button
+                                            className={`chat-send-btn ${inputText.trim() && connected ? 'active' : ''}`}
+                                            onClick={handleSend}
+                                            disabled={!inputText.trim() || !connected}
+                                            title="Send message"
+                                        >
+                                            <Send size={15} />
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

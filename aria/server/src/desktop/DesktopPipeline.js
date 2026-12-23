@@ -23,6 +23,12 @@ function getRequestedTrack(prompt) {
     return match?.[1]?.trim() || null;
 }
 
+function asksToResumeSpotify(prompt) {
+    const text = String(prompt || '');
+    return /spotify/i.test(text)
+        && /\b(continue\s+play|resume\s+(?:the\s+)?(?:song|music|playback)|unpause|play\s+(?:the\s+)?song)\b/i.test(text);
+}
+
 function isFormQuizPrompt(prompt) {
     return /\b(mcq|mcqs|quiz|google\s*form|fill\s+(?:all|the|this)\s+(?:form|mcq|mcqs|quiz|answers|questions)|answer\s+(?:all|the)\s+(?:questions|mcqs))\b/i.test(String(prompt || ''));
 }
@@ -153,14 +159,23 @@ export class DesktopPipeline {
                     return { ok: true, waitedMs: Date.now() - t0 };
                 }
             } else if (type === 'media_playing') {
-                if (/spotify/i.test(String(prevObs?.pageUrl || ''))) {
-                    const tabs = await this.controller.uiAutomation.getBrowserTabs();
-                    const playing = (tabs.tabs || []).some(tab =>
-                        tab.isSelected
-                        && (!matcher || matcher.test(String(tab.name || '')))
-                        && /\b(?:audio playing|now playing)\b/i.test(String(tab.name || ''))
+                const tabs = await this.controller.uiAutomation.getBrowserTabs();
+                const playingTab = (tabs.tabs || []).some(tab =>
+                    tab.isSelected
+                    && (!matcher || matcher.test(String(tab.name || '')))
+                    && /\b(?:audio playing|now playing)\b/i.test(String(tab.name || ''))
+                );
+                if (playingTab) return { ok: true, waitedMs: Date.now() - t0 };
+                // Fallback for browsers (e.g. Brave) that don't expose "Audio playing" in the tab title:
+                // verify a live "Pause" button exists in Spotify's playbar!
+                const uia = await this.controller.uiAutomation.getActiveWindowElements().catch(() => null);
+                if (/spotify/i.test(`${uia?.pageUrl || ''} ${uia?.windowTitle || ''} ${prevObs?.pageUrl || ''}`)) {
+                    const hasPauseBtn = (uia?.elements || []).some(e =>
+                        e.controlType === 'Button' && /^pause(?:\b|\s)/i.test(String(e.name || '').trim())
                     );
-                    if (playing) return { ok: true, waitedMs: Date.now() - t0 };
+                    if (hasPauseBtn && (!matcher || /spotify/i.test(match) || matcher.test(`${uia?.windowTitle || ''}`))) {
+                        return { ok: true, waitedMs: Date.now() - t0 };
+                    }
                 }
             } else if (type === 'window_exists') {
                 const tabs = await this.controller.uiAutomation.getBrowserTabs();
@@ -255,6 +270,7 @@ export class DesktopPipeline {
             consecutiveErrors: 0,
             totalErrors: 0,
             executedActions: 0,
+            playbackActionPerformed: false,
             createdAt: Date.now(),
             workspaceDir,
             goalVerification: { status: 'pending', attempts: 0, lastError: null },
@@ -541,6 +557,20 @@ export class DesktopPipeline {
                             };
                             Logger.info(`[DesktopPipeline] Pinned target window: "${pipeline.targetContext.windowTitle}"`);
                         }
+
+                        const inSpotify = /spotify/i.test(
+                            `${obs.pageUrl || ''} ${obs.activeWindow?.title || ''} ${pipeline.targetContext?.tab || ''} ${pipeline.targetContext?.windowTitle || ''}`
+                        );
+                        if (r.ok !== false && inSpotify) {
+                            const keys = Array.isArray(act.keys) ? act.keys.map(k => String(k).toLowerCase()) : [];
+                            if (
+                                keys.includes('media_play_pause')
+                                || keys.includes('space')
+                                || (['click', 'click_element', 'double_click'].includes(act.action) && /play|resume|pause/i.test(String(act.groundedName || act.target?.name || act.target || '')))
+                            ) {
+                                pipeline.playbackActionPerformed = true;
+                            }
+                        }
                     }
 
                     // Dynamic loading wait condition
@@ -553,14 +583,40 @@ export class DesktopPipeline {
                             this._finalize(pipeline);
                             return `Desktop pipeline aborted while waiting on **${stage.name}**.`;
                         }
-                        // Waiting timed out: treat as recoverable error (re-observe & retry/wait)
-                        const handled = await this._handleStageError(pipeline, stage, waitRes.error, signal);
-                        if (!handled) {
-                            pipeline.status = 'failed';
-                            this._finalize(pipeline);
-                            return `Desktop pipeline stopped at stage **${stage.name}**: ${waitRes.error}`;
+                        // If switch_tab succeeded and only an overly strict element_visible wait timed out
+                        // (e.g. element_visible("message") on WhatsApp Web), accept the switch once the tab title matches.
+                        const switchAction = actionsToRun.find(a => a.action === 'switch_tab');
+                        let acceptSwitchedTab = false;
+                        if (
+                            switchAction
+                            && String(waitFor?.type || '').toLowerCase() === 'element_visible'
+                        ) {
+                            const liveUia = typeof this.controller.uiAutomation?.getActiveWindowElements === 'function'
+                                ? await this.controller.uiAutomation.getActiveWindowElements().catch(() => null)
+                                : null;
+                            const liveTitle = String(liveUia?.windowTitle || '').toLowerCase();
+                            const liveUrl = String(liveUia?.pageUrl || '').toLowerCase();
+                            const q = String(switchAction.query || '').trim().toLowerCase();
+                            if (q && (liveTitle.includes(q) || liveUrl.includes(q))) {
+                                acceptSwitchedTab = true;
+                                Logger.warn(
+                                    `[DesktopPipeline] Tab "${switchAction.query}" is already active ("${liveUia?.windowTitle}"), ` +
+                                    `continuing despite unconfirmed element_visible("${waitFor?.match || ''}").`
+                                );
+                            } else {
+                                stage.waitFor = { type: 'window_title', match: switchAction.query || '', timeoutMs: 6000 };
+                            }
                         }
-                        continue;
+                        if (!acceptSwitchedTab) {
+                            // Waiting timed out: treat as recoverable error (re-observe & retry/wait)
+                            const handled = await this._handleStageError(pipeline, stage, waitRes.error, signal);
+                            if (!handled) {
+                                pipeline.status = 'failed';
+                                this._finalize(pipeline);
+                                return `Desktop pipeline stopped at stage **${stage.name}**: ${waitRes.error}`;
+                            }
+                            continue;
+                        }
                     }
 
                     // Refresh pinned tab/window title after successful navigation
@@ -801,6 +857,17 @@ export class DesktopPipeline {
                     pipeline.goalVerification.lastError = lastError;
                     continue;
                 }
+                if (
+                    !requestedTrack
+                    && asksToResumeSpotify(prompt)
+                    && !pipeline.playbackActionPerformed
+                    && !this._hasPlaybackEvidence('', obs)
+                ) {
+                    lastError = 'No playback action was executed on Spotify yet; the tab was only switched.';
+                    stage.strategyHint = 'Switch to the Spotify tab (if not active) and click its Play button or press hotkey(["space"]) to actually resume playback.';
+                    pipeline.goalVerification.lastError = lastError;
+                    continue;
+                }
                 pipeline.goalVerification.status = 'verified';
                 pipeline.goalVerification.lastError = null;
                 return { ok: true };
@@ -819,7 +886,27 @@ export class DesktopPipeline {
                 continue;
             }
 
-            const actionsToRun = grounded.actions.slice(0, 1);
+            const actionsToRun = Array.isArray(grounded.actions) ? grounded.actions.slice(0, 2) : [];
+            const actionSig = JSON.stringify(actionsToRun.map(a => ({
+                action: a.action,
+                name: a.groundedName || a.target?.name || a.target || '',
+                x: a.x,
+                y: a.y,
+                text: a.text,
+            })));
+            if (actionSig === pipeline._lastVerifySig) {
+                pipeline._verifyRepeatCount = (pipeline._verifyRepeatCount || 1) + 1;
+            } else {
+                pipeline._lastVerifySig = actionSig;
+                pipeline._verifyRepeatCount = 1;
+            }
+            if (pipeline._verifyRepeatCount >= 3) {
+                pipeline.goalVerification.status = 'failed';
+                return {
+                    ok: false,
+                    message: `Desktop pipeline stopped because final verification repeated the same action 3 times without advancing (${actionsToRun[0]?.action || 'action'}).`,
+                };
+            }
             if (requestedTrack && actionsToRun.some(action =>
                 action.action === 'switch_tab'
                 && (
@@ -853,7 +940,22 @@ export class DesktopPipeline {
             }
 
             try {
-                const execRes = await this.controller.executeSteps(actionsToRun, { prompt, workspaceDir: pipeline.workspaceDir });
+                const extractSteps = actionsToRun.filter(a => a.action === 'extract_page_text');
+                const normalSteps = actionsToRun.filter(a => a.action !== 'extract_page_text');
+                const execResults = [];
+                if (extractSteps.length > 0 && typeof this.controller.readPageClipboardText === 'function') {
+                    const pageText = await this.controller.readPageClipboardText(pipeline.workspaceDir);
+                    if (pageText) {
+                        pipeline.extractedPageText = pageText;
+                        Logger.info(`[DesktopPipeline] Verification extracted ${pageText.length} chars of page text.`);
+                    }
+                    execResults.push({ ok: true, action: 'extract_page_text', length: pageText?.length || 0 });
+                }
+                if (normalSteps.length > 0) {
+                    const stepRes = await this.controller.executeSteps(normalSteps, { prompt, workspaceDir: pipeline.workspaceDir });
+                    execResults.push(...(stepRes.results || []));
+                }
+                const execRes = { results: execResults };
                 pipeline.executedActions += actionsToRun.length;
                 pipeline.log.push({
                     stageId: stage.id,
@@ -910,6 +1012,21 @@ export class DesktopPipeline {
 
         if (pipeline.consecutiveErrors >= this.maxConsecutiveErrors) return false;
         if (stage.onError === 'stop') return false;
+
+        // If a tab does not exist yet, grant one smart fallback attempt to open it instead of failing immediately
+        if (/No open tab matching/i.test(errMsg) && !stage._didMissingTabFallback) {
+            stage._didMissingTabFallback = true;
+            stage.maxRetries = Math.max(stage.maxRetries, stage.attempts + 1);
+            stage.strategyHint = 'No existing matching tab is open — do NOT retry switch_tab! Think of the best alternative: open it directly (if incognito/private was requested, focus/open the browser and press hotkey(["ctrl","shift","n"]) first), then navigate via open_url or hotkey(["ctrl","l"]) + type_text(url, pressEnter:true) (e.g. https://web.whatsapp.com for WhatsApp Web, https://open.spotify.com for Spotify).';
+            stage.dynamic = true;
+            stage.actions = [];
+            stage.status = 'retrying';
+            this._emitProgress(pipeline);
+            Logger.info(`[DesktopPipeline] Tab not open on [${stage.name}] — escalating to open it directly instead of retrying switch_tab.`);
+            await sleep(300);
+            return true;
+        }
+
         if (stage.attempts >= stage.maxRetries) return false;
         if (signal?.aborted) return false;
 
@@ -917,11 +1034,21 @@ export class DesktopPipeline {
         this._emitProgress(pipeline);
 
         // Adaptive fallback backoff + strategy escalation based on error type
-        if (/ambiguous generic Play target|Fresh OCR could not uniquely locate ["']Play["']/i.test(errMsg)) {
+        if (/No open tab matching/i.test(errMsg)) {
+            stage.strategyHint = 'No existing matching tab is open — do NOT retry switch_tab! Open the target site directly via open_url or focus/open the browser (ctrl+shift+n for incognito/private) + ctrl+l + direct URL.';
+            stage.dynamic = true;
+            stage.actions = [];
+            await sleep(300);
+        } else if (/ambiguous generic Play target|Fresh OCR could not uniquely locate ["']Play["']/i.test(errMsg)) {
             stage.strategyHint = 'Do not use the generic Play label. Click the unique result row for the requested song or a uniquely named Play control.';
             stage.dynamic = true;
             stage.actions = [];
             await sleep(400);
+        } else if (/media_playing/i.test(errMsg)) {
+            stage.strategyHint = 'Playback did not start yet — do NOT click a playlist/album Hyperlink title again! Click a controlType="Button" Play button near the bottom playbar or press hotkey(["space"]) while Spotify is focused.';
+            stage.dynamic = true;
+            stage.actions = [];
+            await sleep(500);
         } else if (/no actions grounded|coordinates|not found.*element|search/i.test(errMsg)) {
             if (stage.attempts === 1) {
                 stage.strategyHint = 'Avoid fragile (x,y) search-box clicks! Use ctrl+l with a direct search URL for the site (e.g. site native search URL) OR a keyboard shortcut ("/" or "ctrl+k").';

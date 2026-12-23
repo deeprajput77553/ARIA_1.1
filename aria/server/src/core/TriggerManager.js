@@ -42,6 +42,48 @@ export class TriggerManager {
         return false;
     }
 
+    hasImminentTriggers(windowMs = 20_000) {
+        const now = Date.now();
+        for (const t of this.triggers.values()) {
+            if (t.status !== 'active') continue;
+            if (t.kind === 'condition' && (t.condition?.type === 'window_open' || t.condition?.type === 'notification_received')) return true;
+            if (t.nextFireAt && (t.nextFireAt - now) <= windowMs) return true;
+        }
+        return false;
+    }
+
+    async handleIncomingNotification(entry = {}) {
+        const haystack = [entry.appName, entry.sourceName, entry.title, entry.body]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+        const active = Array.from(this.triggers.values()).filter(
+            (t) => t.status === 'active' && t.kind === 'condition' && t.condition?.type === 'notification_received'
+        );
+        let fired = 0;
+        for (const trigger of active) {
+            const target = String(trigger.condition?.target || '*').trim().toLowerCase();
+            const matches = !target || target === '*' || target === 'any' || haystack.includes(target);
+            if (!matches) continue;
+            fired += 1;
+            const expandedPrompt = String(trigger.prompt || '')
+                .replace(/\{app\}/gi, entry.sourceName || entry.appName || 'an app')
+                .replace(/\{title\}/gi, entry.title || '')
+                .replace(/\{body\}/gi, entry.body || '');
+            const expandedMessage = String(trigger.message || '')
+                .replace(/\{app\}/gi, entry.sourceName || entry.appName || 'an app')
+                .replace(/\{title\}/gi, entry.title || '')
+                .replace(/\{body\}/gi, entry.body || '');
+            const triggerSnapshot = { ...trigger, prompt: expandedPrompt, message: expandedMessage };
+            trigger.fireCount += 1;
+            this._saveToDisk();
+            Logger.success(`[Trigger] Notification trigger ${trigger.id} fired for ${entry.sourceName || entry.appName}`);
+            this._broadcastState('trigger:fired', { triggerId: trigger.id, notification: entry });
+            await this._fireTrigger(triggerSnapshot);
+        }
+        return fired;
+    }
+
     listTriggers() {
         return Array.from(this.triggers.values()).map(t => ({
             id: t.id,

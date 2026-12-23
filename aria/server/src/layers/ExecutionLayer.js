@@ -21,10 +21,12 @@ import { subagentManager } from '../core/SubagentManager.js';
 import { desktopController, desktopActionPlanner, desktopPipeline } from '../desktop/index.js';
 import { winSdkClient } from '../native/WinSdkClient.js';
 import { getExternalNotifications } from '../plugins/NotificationFeedStore.js';
-import { collectWindowsNotifications } from '../plugins/ReadNotifications.js';
+import { collectWindowsNotifications, formatNotificationDigest } from '../plugins/ReadNotifications.js';
+import { buildNotificationSpokenSummary } from '../utils/SpokenSummary.js';
 import { formatTabListReport } from '../desktop/TabReport.js';
 import { resolveNotificationMessage } from '../utils/NotificationMessage.js';
 import { triggerManager } from '../core/TriggerManager.js';
+import { createDefaultToolRegistry, AgentLoop } from '../agent/index.js';
 
 // ── Security: workspace path guard ─────────────────────────────────────────
 export function resolveSafePath(workspaceDir, target) {
@@ -204,7 +206,29 @@ export function executeFileTool(call, workspaceDir) {
 
 // ── EXECUTION LAYER ──────────────────────────────────────────────────────────
 export class ExecutionLayer {
+    constructor({ toolRegistry = null, agentLoop = null } = {}) {
+        this.toolRegistry = toolRegistry;
+        this.agentLoop = agentLoop;
+    }
+
     get name() { return 'ExecutionLayer'; }
+
+    getToolRegistry() {
+        if (!this.toolRegistry) {
+            this.toolRegistry = createDefaultToolRegistry(this);
+        }
+        return this.toolRegistry;
+    }
+
+    getAgentLoop() {
+        if (!this.agentLoop) {
+            this.agentLoop = new AgentLoop({
+                toolRegistry: this.getToolRegistry(),
+                executionLayer: this,
+            });
+        }
+        return this.agentLoop;
+    }
 
     resolveRequireConfirm(ctx) {
         if (ctx?.executionPolicy === 'direct') return false;
@@ -252,6 +276,9 @@ export class ExecutionLayer {
         case 'subagent':
             output = await this._handleSubagent(ctx);
             break;
+        case 'agent':
+            output = await this._handleAgent(ctx);
+            break;
         default:
             output = await this._handleReactive(ctx);
         }
@@ -266,8 +293,40 @@ export class ExecutionLayer {
         bus.emit(AGENT_EVENTS.EXECUTION_DONE, { mode: route.mode });
     }
 
+    async _handleAgent(ctx) {
+        const result = await this.getAgentLoop().run(ctx);
+        if (result?.spokenText && !ctx.spokenText) {
+            ctx.spokenText = result.spokenText;
+        }
+        if (result?.followUp && !ctx.followUp) {
+            ctx.followUp = result.followUp;
+        }
+        return result?.output || 'Done.';
+    }
+
     async _handleWindowsNotification(ctx) {
+        const rawPrompt = String(ctx.rawInput || ctx.enrichedPrompt || '');
         const requestedMessage = ctx.routeDecision.featureParams?.message;
+        const asksToReadOnly = (
+            /\b(check|read|see|list|get|any|what(?:'s| are)|summar\w*)\b[\s\S]*\bnotifi/i.test(rawPrompt)
+            || /\bshow\b[\s\S]*\b(my|recent|latest|new|all)\b[\s\S]*\bnotifi/i.test(rawPrompt)
+        ) && !/\b(send|pop|display|toast|windows notification)\b/i.test(rawPrompt);
+
+        if ((!requestedMessage || !String(requestedMessage).trim()) && asksToReadOnly) {
+            const { items: recent, sdkStatus } = await collectWindowsNotifications({ limit: 10 });
+            if (recent.length > 0) {
+                const digest = formatNotificationDigest(recent, { maxToastLen: 148 });
+                ctx.spokenText = buildNotificationSpokenSummary(recent).replace(/^I sent a notification summarizing /, 'You have ');
+                return digest.chatSummary;
+            }
+            if (sdkStatus?.reason) {
+                ctx.spokenText = 'Windows notification access is not enabled yet.';
+                return sdkStatus.reason;
+            }
+            ctx.spokenText = 'You have no recent external notifications.';
+            return 'No recent external Windows notifications were found.';
+        }
+
         if (typeof requestedMessage !== 'string' || !requestedMessage.trim()) {
             return 'What should the Windows notification say?';
         }
@@ -285,20 +344,20 @@ export class ExecutionLayer {
             .trim()
             .slice(0, 240);
 
-        const rawPrompt = String(ctx.rawInput || ctx.enrichedPrompt || '');
         const wantsNotificationSummary =
             /\b(summary|summarize|recent|latest)\b[\s\S]*\bnotifi/i.test(rawPrompt) ||
             /\b(summary|summarize)\b[\s\S]*\bnotifi/i.test(message);
 
+        let summaryChatReply = null;
         if (wantsNotificationSummary) {
-            const { items: recent, sdkStatus } = await collectWindowsNotifications({ limit: 4 });
+            const { items: recent, sdkStatus } = await collectWindowsNotifications({ limit: 5 });
             if (recent.length > 0) {
-                const itemsText = recent
-                    .map(n => `${n.sourceName}: ${[n.title, n.body].filter(Boolean).join(' - ') || 'new alert'}`)
-                    .join(' | ');
-                message = `${recent.length} notification(s) — ${itemsText}`.slice(0, 240);
+                const digest = formatNotificationDigest(recent, { maxToastLen: 148 });
+                message = digest.toastText;
+                ctx.spokenText = buildNotificationSpokenSummary(recent);
+                summaryChatReply = `Sent a Windows notification summarizing **${recent.length} notification(s)**:\n` + digest.chatLines.join('\n');
             } else if (sdkStatus?.reason) {
-                message = sdkStatus.reason.slice(0, 240);
+                message = sdkStatus.reason.slice(0, 200);
             } else {
                 message = 'No external app notifications captured yet.';
             }
@@ -319,7 +378,11 @@ export class ExecutionLayer {
             return `Scheduled a Windows notification in ${delaySeconds}s (${trigger.id}): "${message}".`;
         }
 
-        return await this.dispatchWindowsNotification(message);
+        const dispatchResult = await this.dispatchWindowsNotification(message);
+        if (summaryChatReply && /^Sent a Windows notification/i.test(dispatchResult)) {
+            return summaryChatReply;
+        }
+        return dispatchResult;
     }
 
     async _handleTrigger(ctx) {
@@ -365,108 +428,6 @@ export class ExecutionLayer {
     }
 
     async dispatchWindowsNotification(message) {
-        const useDefaultWindowsNotification = contextManager.getProfile()
-            .preferences?.defaultWindowsNotification ?? true;
-        const notificationStyle = useDefaultWindowsNotification ? 'windows' : 'custom';
-
-        const __dirname = path.dirname(fileURLToPath(import.meta.url));
-        const companionExe = path.resolve(
-            __dirname,
-            '..',
-            '..',
-            '..',
-            'windows',
-            'AriaNotificationCompanion',
-            'bin',
-            'x64',
-            'Release',
-            'net8.0-windows10.0.19041.0',
-            'win-x64',
-            'AriaNotificationCompanion.exe'
-        );
-
-        let launchError = 'the companion did not acknowledge delivery before the timeout';
-        if (fs.existsSync(companionExe)) {
-            const ackFile = path.join(os.tmpdir(), `aria-notification-${process.pid}-${crypto.randomUUID()}.ack`);
-            let child = null;
-            let displayConfirmed = false;
-            try {
-                child = execFile(companionExe, [
-                    '--aria-popup',
-                    `--ack-file=${ackFile}`,
-                    `--message=${message}`,
-                    `--notification-style=${notificationStyle}`,
-                ], {
-                    encoding: 'utf8',
-                    windowsHide: false,
-                    env: {
-                        ...process.env,
-                        ARIA_NOTIFICATION_MODE: '1',
-                        ARIA_NOTIFICATION_ACK_FILE: ackFile,
-                        ARIA_NOTIFICATION_MESSAGE: message,
-                        ARIA_NOTIFICATION_STYLE: notificationStyle,
-                    },
-                });
-                displayConfirmed = await new Promise((resolve) => {
-                    let settled = false;
-                    let timer;
-                    let poll;
-                    const finish = (value) => {
-                        if (settled) return;
-                        settled = true;
-                        clearTimeout(timer);
-                        clearInterval(poll);
-                        resolve(value);
-                    };
-                    timer = setTimeout(() => finish(false), 3_000);
-                    poll = setInterval(() => {
-                        if (fs.existsSync(ackFile)) {
-                            launchError = fs.readFileSync(ackFile, 'utf8');
-                            finish(true);
-                        }
-                    }, 50);
-                    child.once('error', error => {
-                        launchError = error.message;
-                        finish(false);
-                    });
-                    child.once('exit', (code, signal) => {
-                        if (!fs.existsSync(ackFile)) {
-                            launchError = `popup process exited before display (code=${code}, signal=${signal || 'none'})`;
-                            finish(false);
-                        }
-                    });
-                });
-                if (displayConfirmed) {
-                    if (launchError === 'toast') {
-                        Logger.success(`[Notification] Windows toast submitted: ${message}`);
-                        return `Sent a Windows notification: "${message}".`;
-                    }
-                    if (launchError === 'popup') {
-                        Logger.success(`[Notification] Aria popup displayed: ${message}`);
-                        return `Displayed an Aria popup: "${message}".`;
-                    }
-                    if (launchError.startsWith('toast-failed:')) {
-                        const toastError = launchError.slice('toast-failed:'.length).trim();
-                        Logger.error(`[Notification] Windows toast failed: ${toastError}`);
-                        return `I couldn't show the Windows notification: ${toastError}`;
-                    }
-                    Logger.error(`[Notification] Unexpected companion acknowledgement: ${launchError}`);
-                    return `Could not confirm the Windows notification: ${launchError}`;
-                }
-                Logger.warn(`[Notification] Companion did not confirm ${notificationStyle} notification: ${launchError}`);
-            } catch (error) {
-                launchError = error.message;
-                Logger.warn(`[Notification] Companion launch failed: ${launchError}`);
-            } finally {
-                if (!displayConfirmed && child && child.exitCode === null) child.kill();
-                try {
-                    fs.rmSync(ackFile, { force: true });
-                } catch (error) {
-                    Logger.warn(`[Notification] Could not clean popup acknowledgment file: ${error.message}`);
-                }
-            }
-        }
-
         // Primary (when UI is open): native WebView2 toast (shows Aria star logo cleanly, avoids duplicate balloon)
         const hasUiClients = typeof bus.hasUiClients === 'function'
             ? bus.hasUiClients()
@@ -490,9 +451,7 @@ export class ExecutionLayer {
             }
         }
 
-        const reason = fs.existsSync(companionExe)
-            ? `The notification companion did not confirm delivery: ${launchError}`
-            : 'The Windows notification companion is not built.';
+        const reason = 'No active Aria UI client or Windows SDK toast handler is available.';
         Logger.error(`[Notification] ${reason}`);
         return `I couldn't show the Windows notification. ${reason}`;
     }
@@ -503,11 +462,26 @@ export class ExecutionLayer {
             const output = tabRes.error
                 ? `Could not inspect open browser tabs: ${tabRes.error}`
                 : 'No open browser tabs were detected across Brave, Chrome, Edge, or Firefox.';
+            ctx.spokenText = 'I could not detect any open browser tabs.';
             ctx.recordToolCall('desktop:list_tabs', {}, output);
             return output;
         }
 
-        const output = formatTabListReport(tabRes.tabs);
+        const rawPrompt = String(ctx.rawInput || ctx.enrichedPrompt || '');
+        const wantsOtherOnly = /\b(other\s+tabs?|inactive\s+tabs?|except\s+(?:the\s+)?active|rather\s+than\s+(?:the\s+)?active|beside[s]?\s+(?:the\s+)?active)\b/i.test(rawPrompt);
+        const filteredTabs = wantsOtherOnly
+            ? tabRes.tabs.filter((t) => !(t.isSelected ?? t.active))
+            : tabRes.tabs;
+        const output = formatTabListReport(filteredTabs.length ? filteredTabs : tabRes.tabs);
+        const count = filteredTabs.length;
+        ctx.spokenText = wantsOtherOnly
+            ? `You have ${count} other tab${count === 1 ? '' : 's'} open besides the active one.`
+            : `You have ${tabRes.tabs.length} tab${tabRes.tabs.length === 1 ? '' : 's'} open.`;
+
+        if (/\b(send|give|pop|show)\b[\s\S]*\bnotifi/i.test(rawPrompt)) {
+            await this.dispatchWindowsNotification(ctx.spokenText);
+        }
+
         ctx.recordToolCall('desktop:list_tabs', {}, output);
         return output;
     }
@@ -521,8 +495,9 @@ export class ExecutionLayer {
             ? `Desktop Control is ON (approval required: ${desktopController.requireConfirmation}). You can attempt to inspect and operate accessible visible apps and browser pages when the user explicitly asks. Do not claim you categorically cannot open websites or interact with forms. Capability questions alone do not authorize actions; explain that the user can ask you to proceed.`
             : 'Desktop Control is OFF. You can still answer questions the user shares, but interacting with visible apps or browser pages requires Desktop Control to be enabled. State this requirement accurately instead of claiming you can never interact with websites or forms.';
         const capabilityNote = 'Aria supports sending Windows desktop notifications and reading/summarizing Windows Action Center notifications via the Aria.DesktopApp Windows integration when requested.';
+        const speakInstruction = 'When your written answer includes lists, URLs, code, or extra detail, you may append <speak>one short natural sentence to say aloud</speak> at the very end. If a task genuinely needs an automatic follow-up step after a short wait or condition, you may append <follow_up delay_seconds="3">next action prompt</follow_up> so Aria invokes itself automatically without waiting for the user.';
         const sys    = contextManager.buildContextHeader(
-            `You are Aria, a concise and friendly local AI assistant.${brevity}\n${desktopStatus}\n${capabilityNote}\nInstruction: ${extra}`,
+            `You are Aria, a concise and friendly local AI assistant.${brevity}\n${desktopStatus}\n${capabilityNote}\n${speakInstruction}\nInstruction: ${extra}`,
             ctx.visualContext,
             this.resolveRequireConfirm(ctx) ? 'ask' : 'direct'
         );

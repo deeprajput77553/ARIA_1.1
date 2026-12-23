@@ -1,18 +1,19 @@
-import { useEffect, useState, useRef } from 'react';
+import { lazy, Suspense, useEffect, useState, useRef } from 'react';
 import { Moon } from './components/animated-icons/lucide';
 import Navbar from './components/Navbar';
 import OrbPage from './pages/OrbPage';
-import ChatPage from './pages/ChatPage';
-import WorkbenchPage from './pages/WorkbenchPage';
-import HistoryPage from './pages/HistoryPage';
-import SettingsPage from './pages/SettingsPage';
-import LogTerminal from './components/LogTerminal';
-import SleepClock from './components/SleepClock';
 import MiniOrbWidget from './components/MiniOrbWidget';
 import { announceTaskUpdate } from './utils/taskNotifications';
 import { formatTextForSpeech } from './utils/speechText';
 import { getBackendHttpBase, getBackendWsBase, isTauriRuntime } from './utils/backendUrl';
 import './index.css';
+
+const ChatPage = lazy(() => import('./pages/ChatPage'));
+const WorkbenchPage = lazy(() => import('./pages/WorkbenchPage'));
+const HistoryPage = lazy(() => import('./pages/HistoryPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const LogTerminal = lazy(() => import('./components/LogTerminal'));
+const SleepClock = lazy(() => import('./components/SleepClock'));
 
 if (typeof window !== 'undefined') {
     window.playUISound = () => {};
@@ -78,9 +79,19 @@ function App() {
 
     const sanitizeTextForSpeech = (rawText) => formatTextForSpeech(rawText, { maxChars: 520 });
 
-    const speakWithAriaVoice = (rawText) => {
+    const emitMiniOrbStatus = (status, detail = '') => {
+        const payload = { status, detail, connected: true };
+        try { localStorage.setItem('aria_live_orb_status', JSON.stringify(payload)); } catch {}
+        if (isTauriRuntime()) {
+            import('@tauri-apps/api/event')
+                .then(({ emit }) => emit('aria:orb-status', payload))
+                .catch(() => {});
+        }
+    };
+
+    const speakWithAriaVoice = (rawText, { allowOnOrb = false } = {}) => {
         const cleanText = sanitizeTextForSpeech(rawText);
-        if (!cleanText || activePageRef.current === 'orb') return;
+        if (!cleanText || (!allowOnOrb && activePageRef.current === 'orb')) return;
 
         const prefs = profileRef.current?.preferences || {};
         const rate = prefs.voiceRate ?? 1.0;
@@ -98,6 +109,9 @@ function App() {
                 const u = new window.SpeechSynthesisUtterance(cleanText);
                 u.rate = rate;
                 u.pitch = pitch;
+                u.onstart = () => emitMiniOrbStatus('SPEAKING', 'Speaking...');
+                u.onend = () => emitMiniOrbStatus('LISTENING', 'Ready');
+                u.onerror = () => emitMiniOrbStatus('LISTENING', 'Ready');
                 window.speechSynthesis.speak(u);
             }
         };
@@ -123,8 +137,17 @@ function App() {
                     const url = URL.createObjectURL(new Blob([bytes], { type: e.detail.mimeType || 'audio/mpeg' }));
                     const audio = new Audio(url);
                     chatAudioRef.current = audio;
-                    audio.onended = () => { URL.revokeObjectURL(url); if (chatAudioRef.current === audio) chatAudioRef.current = null; };
-                    audio.onerror = () => { URL.revokeObjectURL(url); if (chatAudioRef.current === audio) chatAudioRef.current = null; fallbackBrowserSpeak(); };
+                    audio.onplay = () => emitMiniOrbStatus('SPEAKING', 'Speaking...');
+                    audio.onended = () => {
+                        URL.revokeObjectURL(url);
+                        if (chatAudioRef.current === audio) chatAudioRef.current = null;
+                        emitMiniOrbStatus('LISTENING', 'Ready');
+                    };
+                    audio.onerror = () => {
+                        URL.revokeObjectURL(url);
+                        if (chatAudioRef.current === audio) chatAudioRef.current = null;
+                        fallbackBrowserSpeak();
+                    };
                     audio.play().catch(() => { URL.revokeObjectURL(url); fallbackBrowserSpeak(); });
                 } catch {
                     fallbackBrowserSpeak();
@@ -153,7 +176,7 @@ function App() {
         fallbackBrowserSpeak();
     };
 
-    const announcePipelineUpdate = (completed, outputText = '') => {
+    const announcePipelineUpdate = (completed, outputText = '', spokenText = '') => {
         if (isMiniOrbMode) return;
         const preferences = profileRef.current?.preferences || {};
         const isOrbActive = activePageRef.current === 'orb';
@@ -175,9 +198,9 @@ function App() {
         });
 
         if (wantsChatVoice) {
-            speakWithAriaVoice(outputText || shortNotice);
+            speakWithAriaVoice(spokenText || outputText || shortNotice);
         } else if (wantsTaskSpeech) {
-            speakWithAriaVoice(shortNotice);
+            speakWithAriaVoice(spokenText || shortNotice);
         }
 
         if (result.speechUnavailable) {
@@ -817,6 +840,14 @@ function App() {
                     else if (evt.type === 'exec:tool_error') {
                         setStage('exec', `${evt.payload?.tool || 'Tool'} failed: ${evt.payload?.error || 'unknown error'}`, 'active', { phase: 'Recovering', badge: 'RETRY' });
                     }
+                    else if (evt.type === 'agent:step') {
+                        const phase = evt.payload?.phase || 'thinking';
+                        const detail = evt.payload?.detail || `Step ${evt.payload?.step || 1}`;
+                        setStage('exec', detail, phase === 'done' ? 'done' : 'active', {
+                            phase: 'Agent Loop',
+                            badge: phase === 'executing' ? 'TOOL' : phase === 'done' ? 'DONE' : 'STEP',
+                        });
+                    }
                     else if (evt.type === 'reflect:plan_created') {
                         setStage('exec', 'Execution plan created', 'active', { phase: 'Plan ready' });
                     }
@@ -841,20 +872,60 @@ function App() {
                             badge: ok ? 'VERIFIED' : 'CHECK',
                         });
                     }
+                    else if (evt.type === 'agent:auto_status' && evt.payload) {
+                        const { phase, label, triggerId } = evt.payload;
+                        if (phase === 'started') {
+                            setMessages(prev => prev.some(m => m.id === 'ai-pending') ? prev : [
+                                ...prev,
+                                {
+                                    id: 'ai-pending',
+                                    sender: 'ai',
+                                    text: '',
+                                    timestamp: new Date().toLocaleTimeString(),
+                                    logs: [],
+                                    autoTag: label || (triggerId ? 'Auto task running…' : 'Continuing task…'),
+                                    pipeline: {
+                                        input: { status: 'active', detail: label || 'Auto task started', badge: 'AUTO' },
+                                        context: { status: '', detail: '-', badge: '-' },
+                                        router: { status: '', detail: '-', badge: '-' },
+                                        exec: { status: '', detail: '-', badge: '-' },
+                                        reflect: { status: '', detail: '-', badge: '-' },
+                                        output: { status: '', detail: '-', badge: '-' },
+                                    },
+                                },
+                            ]);
+                        }
+                    }
                     else if (evt.type === 'output:ready') {
                         const finalOut = evt.payload?.output || '';
-                        announcePipelineUpdate(true, finalOut);
+                        const spokenOut = evt.payload?.spokenText || '';
+                        announcePipelineUpdate(true, finalOut, spokenOut);
                         setStage('reflect', 'Trace and conversation memory updated', 'done', { phase: 'Recorded' });
                         setStage('output', 'Response delivered', 'done', { phase: 'Complete' });
                         updatePipelineMeta({ runStatus: 'completed', completedAt: Date.now() });
 
-                        // Finalize current ai pending message, setting text if not streamed
-                        setMessages(prev => prev.map(m => m.id === 'ai-pending' ? {
-                            ...m,
-                            text: m.text || finalOut || 'Response delivered.',
-                            id: Date.now() + Math.random(), // assign stable ID
-                            logs: [...activeMessageLogsRef.current]
-                        } : m));
+                        // Finalize current ai pending message, OR append a new AI bubble for autonomous/trigger runs
+                        setMessages(prev => {
+                            if (prev.some(m => m.id === 'ai-pending')) {
+                                return prev.map(m => m.id === 'ai-pending' ? {
+                                    ...m,
+                                    text: m.text || finalOut || 'Response delivered.',
+                                    id: Date.now() + Math.random(),
+                                    logs: [...activeMessageLogsRef.current],
+                                } : m);
+                            }
+                            if (!finalOut) return prev;
+                            return [
+                                ...prev,
+                                {
+                                    id: Date.now() + Math.random(),
+                                    sender: 'ai',
+                                    text: finalOut,
+                                    timestamp: new Date().toLocaleTimeString(),
+                                    logs: [...activeMessageLogsRef.current],
+                                },
+                            ];
+                        });
                     }
                     else if (evt.type === 'system:error') {
                         announcePipelineUpdate(false, evt.payload?.error ? `Task failed: ${evt.payload.error}` : '');
@@ -928,6 +999,41 @@ function App() {
                     }
                     else if (evt.type === 'desktop:status') {
                         setDesktopStatus(evt.payload);
+                        const pipe = evt.payload?.pipeline;
+                        if (pipe && Array.isArray(pipe.stages) && pipe.status === 'running') {
+                            const total = pipe.stages.length;
+                            if (pipe.goalVerification?.status === 'running') {
+                                setStage(
+                                    'exec',
+                                    pipe.goalVerification.lastError
+                                        ? `Verifying (${pipe.goalVerification.attempts}): ${pipe.goalVerification.lastError}`
+                                        : `Verifying final result (pass ${pipe.goalVerification.attempts || 1})`,
+                                    'active',
+                                    { phase: 'Desktop', badge: 'CHECK' }
+                                );
+                            } else {
+                                const curIdx = pipe.stages.findIndex(s => ['running', 'waiting', 'retrying'].includes(s.status));
+                                if (curIdx >= 0) {
+                                    const cur = pipe.stages[curIdx];
+                                    const verb = cur.status === 'waiting'
+                                        ? 'Waiting'
+                                        : cur.status === 'retrying'
+                                            ? 'Retrying'
+                                            : 'Running';
+                                    const badge = cur.status === 'waiting'
+                                        ? 'WAIT'
+                                        : cur.status === 'retrying'
+                                            ? 'RETRY'
+                                            : `S${curIdx + 1}/${total}`;
+                                    setStage(
+                                        'exec',
+                                        `${verb} ${curIdx + 1}/${total}: ${cur.name}`,
+                                        'active',
+                                        { phase: 'Desktop', badge }
+                                    );
+                                }
+                            }
+                        }
                         window.dispatchEvent(new CustomEvent('desktop:status', { detail: evt.payload }));
                     }
                     else if (evt.type === 'desktop:confirm_required') {
@@ -971,6 +1077,20 @@ function App() {
                     else if (['trigger:list', 'trigger:created', 'trigger:updated', 'trigger:cancelled', 'trigger:fired'].includes(evt.type) && evt.payload) {
                         if (Array.isArray(evt.payload.triggers)) {
                             setTriggers(evt.payload.triggers);
+                        }
+                    }
+                    else if (evt.type === 'notification:external' && evt.payload) {
+                        const n = evt.payload;
+                        const isSelf = String(n.sourceName || n.appName || '').toLowerCase() === 'aria';
+                        if (!isSelf && n.isNew !== false && n.spokenText && !isMiniOrbMode) {
+                            const shouldSpeak = Boolean(
+                                chatVoiceOutputRef.current
+                                || activePageRef.current === 'orb'
+                                || (profileRef.current?.preferences?.taskSpeech ?? false)
+                            );
+                            if (shouldSpeak) {
+                                speakWithAriaVoice(n.spokenText, { allowOnOrb: true });
+                            }
                         }
                     }
                     else if (evt.type === 'chat:queued') {
@@ -1258,6 +1378,7 @@ function App() {
             />
 
             <main className="main-content-viewport">
+                <Suspense fallback={null}>
                 {activePage === 'orb' && (
                     <OrbPage
                         messages={messages}
@@ -1327,9 +1448,12 @@ function App() {
                         modelScores={modelScores}
                     />
                 )}
+                </Suspense>
             </main>
 
-            <LogTerminal logs={logs} setLogs={setLogs} />
+            <Suspense fallback={null}>
+                <LogTerminal logs={logs} setLogs={setLogs} />
+            </Suspense>
 
             {pendingAction && (
                 <div style={{
@@ -1426,12 +1550,14 @@ function App() {
             )}
 
             {isSleeping && (
-                <SleepClock
-                    onWake={wakeFromSleep}
-                    serverSleeping={serverSleeping}
-                    serverStopped={serverStopped}
-                    wakingServer={wakingServer}
-                />
+                <Suspense fallback={null}>
+                    <SleepClock
+                        onWake={wakeFromSleep}
+                        serverSleeping={serverSleeping}
+                        serverStopped={serverStopped}
+                        wakingServer={wakingServer}
+                    />
+                </Suspense>
             )}
         </div>
     );

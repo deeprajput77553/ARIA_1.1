@@ -3,8 +3,14 @@ import http from 'node:http';
 import test from 'node:test';
 import { ExecutionLayer } from '../src/layers/ExecutionLayer.js';
 import { RouterLayer } from '../src/layers/RouterLayer.js';
-import { collectWindowsNotifications } from '../src/plugins/ReadNotifications.js';
+import { collectWindowsNotifications, formatNotificationDigest } from '../src/plugins/ReadNotifications.js';
+import { extractSpokenDirective, extractDirectives, buildNotificationSpokenSummary, formatIncomingNotificationSpeech } from '../src/utils/SpokenSummary.js';
 import { clearExternalNotifications } from '../src/plugins/NotificationFeedStore.js';
+import { winSdkClient } from '../src/native/WinSdkClient.js';
+
+test.after(() => {
+    winSdkClient.close();
+});
 
 function createRouteModel(route, calls) {
     return async (messages) => {
@@ -156,6 +162,14 @@ test('collectWindowsNotifications reads from packaged desktop bridge and dedupli
                     body: 'See you at 6pm',
                     receivedAtMs: 1797940000000,
                 },
+                {
+                    id: '102',
+                    appName: 'WhatsApp',
+                    sourceName: 'WhatsApp',
+                    title: 'Alex',
+                    body: 'See you at 6pm',
+                    receivedAtMs: 1797940005000,
+                },
             ],
         }));
     });
@@ -179,4 +193,95 @@ test('collectWindowsNotifications reads from packaged desktop bridge and dedupli
         else process.env.ARIA_WIN_NOTIFICATIONS_URL = prevBridgeUrl;
         await new Promise((resolve) => server.close(resolve));
     }
+});
+
+test('formatNotificationDigest keeps toast concise without mid-word truncation and formats chat bullets', () => {
+    const digest = formatNotificationDigest([
+        {
+            sourceName: 'Brave',
+            title: 'Proton VPN',
+            body: 'Connected to NL-FREE#222 in Amsterdam',
+        },
+        {
+            sourceName: 'HP Audio Control',
+            title: 'New audio device detected',
+            body: 'You can personalize your listening profile using HP Audio Control. → Go to notification setting',
+        },
+        {
+            sourceName: 'HP Audio Control',
+            title: '',
+            body: 'Enhance audio experience with HP Dynamic Audio extension for your Microsoft Edge',
+        },
+    ]);
+
+    assert.ok(digest.toastText.length <= 148, `Expected toastText <= 148 chars, got ${digest.toastText.length}`);
+    assert.ok(!/Go to notification setting/i.test(digest.toastText));
+    assert.equal(digest.chatLines.length, 3);
+    assert.match(digest.chatLines[0], /^- \*\*Brave:\*\*/);
+});
+
+test('extractSpokenDirective separates hidden <speak> text from visible chat output', () => {
+    const parsed = extractSpokenDirective(
+        'Here are your 3 tabs:\n- Brave\n<speak>You have three tabs open in Brave.</speak>'
+    );
+    assert.equal(parsed.displayText, 'Here are your 3 tabs:\n- Brave');
+    assert.equal(parsed.spokenText, 'You have three tabs open in Brave.');
+    assert.equal(
+        buildNotificationSpokenSummary([
+            { sourceName: 'Brave' },
+            { sourceName: 'HP Audio Control' },
+            { sourceName: 'HP Audio Control' },
+        ]),
+        'I sent a notification summarizing 3 notifications from Brave and HP Audio Control.'
+    );
+    assert.equal(
+        formatIncomingNotificationSpeech({
+            sourceName: 'WhatsApp',
+            title: 'Alex',
+            body: 'See you at 6pm',
+        }),
+        'You have a notification on WhatsApp from Alex: See you at 6pm'
+    );
+});
+
+test('notification execution reads notifications instead of asking what to send when user asks to check them', async () => {
+    const execution = new ExecutionLayer();
+    const output = await execution._handleWindowsNotification({
+        routeDecision: { featureParams: {} },
+        rawInput: 'can u check my notification',
+        enrichedPrompt: 'can u check my notification',
+    });
+
+    assert.notEqual(output, 'What should the Windows notification say?');
+});
+
+test('multi-step desktop sequences stay in desktop mode instead of being hijacked to parallel subagent', async () => {
+    const prompt = 'open brave in spotify tab continue play the song and then switch to whatsapp web and check for new messages';
+    const { route } = await routePrompt(prompt, {
+        target_model: 'desktop',
+        message_summary: 'multi_step_desktop_action',
+        sub_tasks: ['open brave', 'play spotify', 'switch to whatsapp web'],
+    });
+
+    assert.equal(route.mode, 'desktop');
+});
+
+test('router fallback routes imperative multi-step desktop prompts to desktop instead of reactive', async () => {
+    const router = new RouterLayer({ model: async () => null });
+    const ctx = {
+        enrichedPrompt: 'open brave in spotify tab continue play the song and then switch to whatsapp web',
+        history: [],
+    };
+    await router.process(ctx);
+
+    assert.equal(ctx.routeDecision.mode, 'desktop');
+});
+
+test('extractDirectives extracts both <speak> and <follow_up> tags while cleaning visible output', () => {
+    const parsed = extractDirectives(
+        'Opening Brave now.\n<speak>Opening Brave.</speak>\n<follow_up delay_seconds="4">check spotify tab in brave</follow_up>'
+    );
+    assert.equal(parsed.displayText, 'Opening Brave now.');
+    assert.equal(parsed.spokenText, 'Opening Brave.');
+    assert.deepEqual(parsed.followUp, { prompt: 'check spotify tab in brave', delaySeconds: 4 });
 });

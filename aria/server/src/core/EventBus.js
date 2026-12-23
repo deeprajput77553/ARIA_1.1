@@ -22,6 +22,7 @@ export const AGENT_EVENTS = {
     TOOL_RESULT:         'exec:tool_result',
     TOOL_ERROR:          'exec:tool_error',
     EXECUTION_DONE:      'exec:done',
+    AGENT_STEP:          'agent:step',
 
     // Streaming
     STREAM_TOKEN:        'stream:token',

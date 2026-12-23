@@ -44,7 +44,8 @@ import RunCommand  from './src/plugins/RunCommand.js';
 import FileReader  from './src/plugins/FileReader.js';
 import GenerateImage from './src/plugins/GenerateImage.js';
 import ReadNotifications from './src/plugins/ReadNotifications.js';
-import { addExternalNotification, getExternalNotifications } from './src/plugins/NotificationFeedStore.js';
+import { addExternalNotificationWithStatus, getExternalNotifications } from './src/plugins/NotificationFeedStore.js';
+import { formatIncomingNotificationSpeech } from './src/utils/SpokenSummary.js';
 
 // ── Register Plugins ──────────────────────────────────────────────────────
 pluginManager.register(WebSearch);
@@ -140,6 +141,8 @@ async function drainQueue() {
             Logger.info(`[Chat UI] Received prompt: "${cleanPrompt}"`);
 
             // Create AgentContext BEFORE vision so chat:stop aborts slow captures/VLMs immediately
+            const triggerId = data.triggerId || null;
+            const autoChainDepth = Number(data.autoChainDepth || 0);
             const ctx = new AgentContext(cleanPrompt, {
                 workspaceDir: WORKSPACE_DIR,
                 history:      contextManager.getHistory(),
@@ -147,8 +150,23 @@ async function drainQueue() {
                 visualContext: null,
                 executionPolicy,
             });
+            ctx.triggerId = triggerId;
+            ctx.autoChainDepth = autoChainDepth;
             activeAgentContext = ctx;
             activeAgentSocket  = socket;
+
+            if (triggerId || autoChainDepth > 0) {
+                broadcastWs({
+                    type: 'agent:auto_status',
+                    payload: {
+                        phase: 'started',
+                        triggerId,
+                        autoChainDepth,
+                        label: triggerId ? `Auto task (${triggerId})` : `Follow-up step ${autoChainDepth}`,
+                        prompt: cleanPrompt.slice(0, 80),
+                    },
+                });
+            }
 
             const visionMode = classifyVisionModeForPrompt(cleanPrompt);
             if (visionMode !== 'none' && visualContextManager.permissions?.enabled) {
@@ -168,6 +186,28 @@ async function drainQueue() {
 
             try {
                 await pipeline.run(ctx);
+                // Bounded autonomous self-continuation: Aria can schedule its own follow-up step without user input
+                const MAX_AUTO_CHAIN_DEPTH = 3;
+                if (ctx.followUp?.prompt && !ctx.signal?.aborted && autoChainDepth < MAX_AUTO_CHAIN_DEPTH) {
+                    const nextDepth = autoChainDepth + 1;
+                    const delayMs = Math.max(1000, Math.round((ctx.followUp.delaySeconds ?? 2) * 1000));
+                    const nextTrigger = triggerManager.scheduleTimeTrigger({
+                        delayMs,
+                        actionType: 'prompt',
+                        prompt: ctx.followUp.prompt,
+                        label: `Auto step ${nextDepth}: ${ctx.followUp.prompt.slice(0, 60)}`,
+                    });
+                    Logger.info(`[AutoChain] Scheduled follow-up step ${nextDepth}/${MAX_AUTO_CHAIN_DEPTH} (${nextTrigger.id}) in ${(delayMs / 1000).toFixed(1)}s`);
+                    broadcastWs({
+                        type: 'agent:auto_status',
+                        payload: {
+                            phase: 'scheduled',
+                            triggerId: nextTrigger.id,
+                            autoChainDepth: nextDepth,
+                            label: `Next step in ${(delayMs / 1000).toFixed(0)}s`,
+                        },
+                    });
+                }
             } catch (err) {
                 console.error('[Queue] Pipeline error:', err.message);
             } finally {
@@ -302,7 +342,7 @@ if (ARIA_SUPERVISED) {
 
 function enterServerSleep(reason = 'idle') {
     if (serverSleeping || pipelineRunning) return;
-    if (ARIA_SUPERVISED && process.connected && !triggerManager.hasActiveTriggers()) {
+    if (ARIA_SUPERVISED && process.connected && !triggerManager.hasImminentTriggers()) {
         serverSleeping = true;
         broadcastWs({
             type: 'system:sleep_state',
@@ -992,12 +1032,26 @@ function startDashboard() {
 
         if (urlPath === '/api/notifications/ingest' && req.method === 'POST') {
             try {
-                const body = await readJsonBody();
-                const entry = addExternalNotification(body || {});
-                Logger.info(`[Notification] External (${entry.sourceName}): ${[entry.title, entry.body].filter(Boolean).join(' — ') || 'received'}`);
-                broadcastWs({ type: 'notification:external', payload: entry });
+                const body = await readJsonBody() || {};
+                const receivedAt = body.receivedAt || (
+                    Number.isFinite(Number(body.receivedAtMs))
+                        ? new Date(Number(body.receivedAtMs)).toISOString()
+                        : null
+                );
+                const { entry, isNew } = addExternalNotificationWithStatus({ ...body, receivedAt });
+                const isSelf = String(entry.sourceName || entry.appName || '').toLowerCase() === 'aria';
+                const spokenText = (!isSelf && isNew) ? formatIncomingNotificationSpeech(entry) : '';
+
+                if (isNew && !isSelf) {
+                    Logger.info(`[Notification] External (${entry.sourceName}): ${[entry.title, entry.body].filter(Boolean).join(' — ') || 'received'}`);
+                    triggerManager.handleIncomingNotification(entry).catch((err) => {
+                        Logger.warn(`[Trigger] Notification trigger handler failed: ${err.message}`);
+                    });
+                    broadcastWs({ type: 'notification:external', payload: { ...entry, isNew: true, spokenText } });
+                }
+
                 res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-                res.end(JSON.stringify({ ok: true, entry }));
+                res.end(JSON.stringify({ ok: true, isNew, entry, spokenText }));
             } catch (err) {
                 res.writeHead(400, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
                 res.end(JSON.stringify({ ok: false, error: err.message }));

@@ -3,7 +3,7 @@
 const MAX_NOTIFICATIONS = 50;
 const recentNotifications = [];
 
-export function addExternalNotification({ id = null, appName = '', sourceName = '', title = '', body = '', receivedAt = null } = {}) {
+export function addExternalNotificationWithStatus({ id = null, appName = '', sourceName = '', title = '', body = '', receivedAt = null } = {}) {
     const entry = {
         id: id ?? `${Date.now()}`,
         appName: String(appName || sourceName || 'Unknown App').trim(),
@@ -13,11 +13,18 @@ export function addExternalNotification({ id = null, appName = '', sourceName = 
         receivedAt: receivedAt || new Date().toISOString(),
     };
 
+    const normSource = entry.sourceName.toLowerCase();
+    const normTitle = entry.title.toLowerCase();
+    const normBody = entry.body.toLowerCase();
+
     const existingIdx = recentNotifications.findIndex((item) =>
-        String(item.id) === String(entry.id) &&
-        item.sourceName.toLowerCase() === entry.sourceName.toLowerCase()
+        (String(item.id) === String(entry.id) && item.sourceName.toLowerCase() === normSource) ||
+        (item.sourceName.toLowerCase() === normSource &&
+            item.title.toLowerCase() === normTitle &&
+            item.body.toLowerCase() === normBody)
     );
-    if (existingIdx !== -1) {
+    const isNew = existingIdx === -1;
+    if (!isNew) {
         recentNotifications.splice(existingIdx, 1);
     }
 
@@ -26,7 +33,11 @@ export function addExternalNotification({ id = null, appName = '', sourceName = 
     if (recentNotifications.length > MAX_NOTIFICATIONS) {
         recentNotifications.length = MAX_NOTIFICATIONS;
     }
-    return entry;
+    return { entry, isNew };
+}
+
+export function addExternalNotification(payload = {}) {
+    return addExternalNotificationWithStatus(payload).entry;
 }
 
 export function getExternalNotifications({ app = '', limit = 10 } = {}) {

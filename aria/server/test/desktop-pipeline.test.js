@@ -382,3 +382,81 @@ test('failed switch_tab triggers immediate replan instead of waiting for page_re
     assert.match(replanHint, /switch_tab.*failed.*navigate to the URL directly/i);
     assert.match(result, /final result verified/);
 });
+
+test('switch_tab accepts active matching window title when element_visible wait times out', async () => {
+    const pipeline = new DesktopPipeline({
+        planner: {
+            async gatherObservation() {
+                return {
+                    activeWindow: { title: 'WhatsApp - Brave' },
+                    uia: { elements: [], windowTitle: 'WhatsApp - Brave', hasDocument: true },
+                    cleanTabs: [{ browser: 'brave', tab: 'WhatsApp', selected: true }],
+                    ocrElements: [],
+                    pageUrl: 'web.whatsapp.com',
+                };
+            },
+            async createWorkflowPlan() {
+                return {
+                    summary: 'Switch to WhatsApp Web',
+                    stages: [{
+                        id: 's1',
+                        name: 'Switch to WhatsApp Web',
+                        hint: 'Switch to WhatsApp Web tab',
+                        dynamic: false,
+                        actions: [{ action: 'switch_tab', query: 'WhatsApp', browser: 'brave' }],
+                        waitFor: { type: 'element_visible', match: 'message', timeoutMs: 1500 },
+                        attempts: 0,
+                        maxRetries: 2,
+                        onError: 'replan',
+                        status: 'pending',
+                    }],
+                };
+            },
+            async groundStage(_goal, stage) {
+                if (stage.id === 'goal-verification') return { skip: true, actions: [] };
+                return { skip: true, actions: [] };
+            },
+        },
+        controller: {
+            getStatus: () => ({}),
+            isHighRisk: () => false,
+            async executeSteps(steps) {
+                return { results: steps.map(() => ({ ok: true, browser: 'brave', tab: 'WhatsApp' })) };
+            },
+            uiAutomation: {
+                async getActiveWindowElements() {
+                    return {
+                        ok: true,
+                        windowTitle: 'WhatsApp - Brave',
+                        pageUrl: 'web.whatsapp.com',
+                        hasDocument: true,
+                        elements: [{ name: 'Chats', controlType: 'Button', scope: 'page' }],
+                    };
+                },
+            },
+        },
+        visualManager: { async detectActiveWindow() { return { title: 'WhatsApp - Brave' }; } },
+    });
+
+    const result = await pipeline.run('switch to whatsapp web', { workspaceDir: 'C:\\test' });
+    assert.match(result, /Completed desktop pipeline \(1\/1 stages/);
+});
+
+test('resume spotify goal rejects false skip when no playback action was performed', async () => {
+    const harness = createPipelineHarness(
+        () => ({ skip: true, reason: 'looks done', actions: [] }),
+        2,
+        {
+            activeWindow: { title: 'Spotify - Brave', application: 'brave.exe' },
+            cleanTabs: [{ browser: 'brave', tab: 'Spotify - Web Player', selected: true }],
+            pageUrl: 'https://open.spotify.com/',
+        }
+    );
+
+    const result = await harness.pipeline.run(
+        'open brave in spotify tab continue play the song',
+        { workspaceDir: 'C:\\test' }
+    );
+    assert.match(result, /No playback action was executed on Spotify yet/);
+    assert.equal(harness.verificationCalls, 2);
+});

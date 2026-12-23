@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import Logger from '../utils/Logger.js';
 import { bus, AGENT_EVENTS } from '../core/EventBus.js';
+import { extractDirectives } from '../utils/SpokenSummary.js';
 import { modelScoreManager } from './ModelScoreManager.js';
 import {
     createNvidiaModelEntries,
@@ -225,6 +226,12 @@ export const ROLE_FALLBACK_POOLS = {
         'thinkingmachines/inkling-2-mini',
     ],
     COMPLEX: [
+        'qwen/qwen4-35b-a3b',
+        'poolside/laguna-xs-2.1',
+        'nvidia/nemotron-3.5-lightning-30b-a3b',
+        'thinkingmachines/inkling-2-mini',
+    ],
+    AGENT: [
         'qwen/qwen4-35b-a3b',
         'poolside/laguna-xs-2.1',
         'nvidia/nemotron-3.5-lightning-30b-a3b',
@@ -823,6 +830,110 @@ export async function executeModelWithFallback(messages, options = {}) {
     const attempts = [];
     const unreachableProviders = new Set();
 
+    // Fast hedged race for ROUTER: if candidate #0 takes >2.2s, race candidate #1 in parallel
+    if (resolvedRole === 'ROUTER' && !stream && candidates.length >= 2) {
+        const invokeCandidate = async (candidate, raceSignal) => {
+            const t0 = Date.now();
+            let res;
+            if (candidate.provider === 'nvidia') {
+                res = await invokeNvidiaOnce(messages, nvKey, candidate.model, {
+                    stream: false,
+                    signal: raceSignal,
+                    timeoutMs,
+                    maxTokens,
+                    role: resolvedRole,
+                    jsonFormat,
+                    baseUrl: cloudCfg.baseUrl,
+                });
+            } else {
+                res = await invokeOllamaOnce(messages, candidate.model, {
+                    jsonFormat,
+                    stream: false,
+                    signal: raceSignal,
+                    timeoutMs,
+                });
+            }
+            if (res.text && jsonFormat && validateJson && !extractJson(res.text)) {
+                res = { text: null, networkDown: false, error: 'Invalid JSON output' };
+            }
+            return { candidate, res, latencyMs: Date.now() - t0 };
+        };
+
+        const c0 = candidates[0];
+        const c1 = candidates[1];
+        const ac0 = new AbortController();
+        const ac1 = new AbortController();
+        const onParentAbort = () => { ac0.abort(); ac1.abort(); };
+        if (signal) signal.addEventListener('abort', onParentAbort, { once: true });
+
+        try {
+            const p0 = invokeCandidate(c0, ac0.signal);
+            const winner = await new Promise((resolve) => {
+                let p1Started = false;
+                let doneCount = 0;
+                const finishWin = (out) => {
+                    if (out.res.text) {
+                        resolve(out);
+                    } else {
+                        doneCount++;
+                        attempts.push({
+                            provider: out.candidate.provider,
+                            model: out.candidate.model,
+                            success: false,
+                            latencyMs: out.latencyMs,
+                            error: out.res.error,
+                        });
+                        modelScoreManager.recordFailure(
+                            out.candidate.provider, resolvedRole, out.candidate.model,
+                            out.res.error, { aborted: out.res.aborted, networkDown: out.res.networkDown },
+                            out.candidate.tierIndex ?? 0
+                        );
+                        if (out.res.networkDown) unreachableProviders.add(out.candidate.provider);
+                        if (!p1Started && !signal?.aborted) {
+                            clearTimeout(hedgeTimer);
+                            p1Started = true;
+                            invokeCandidate(c1, ac1.signal).then(finishWin);
+                        } else if (doneCount >= 2 || signal?.aborted) {
+                            resolve(null);
+                        }
+                    }
+                };
+
+                const hedgeTimer = setTimeout(() => {
+                    if (!p1Started && !signal?.aborted) {
+                        p1Started = true;
+                        invokeCandidate(c1, ac1.signal).then(finishWin);
+                    }
+                }, 2200);
+
+                p0.then((out) => {
+                    clearTimeout(hedgeTimer);
+                    finishWin(out);
+                });
+            });
+
+            if (winner?.res?.text) {
+                ac0.abort();
+                ac1.abort();
+                modelScoreManager.recordSuccess(
+                    winner.candidate.provider, resolvedRole, winner.candidate.model,
+                    winner.latencyMs, winner.candidate.tierIndex ?? 0
+                );
+                return {
+                    text: winner.res.text,
+                    model: winner.candidate.model,
+                    provider: winner.candidate.provider,
+                    fallbackUsed: winner.candidate.model !== model,
+                    attempts,
+                };
+            }
+        } finally {
+            if (signal) signal.removeEventListener('abort', onParentAbort);
+        }
+        // Both hedged candidates failed; skip them in sequential fallback loop below
+        candidates.splice(0, 2);
+    }
+
     for (let i = 0; i < candidates.length; i++) {
         if (signal?.aborted) break;
 
@@ -958,7 +1069,7 @@ export async function callOllamaStream(messages, model = MODELS.REACTIVE, onToke
 }
 
 // ── Convenience model wrappers ──────────────────────────────────────────────
-export const routerModel   = (msgs, json = true, signal = null) => callOllama(msgs, MODELS.ROUTER,   json, signal, { role: 'ROUTER', validateJson: json, maxTokens: json ? 512 : 1024, timeoutMs: 10_000 });
+export const routerModel   = (msgs, json = true, signal = null) => callOllama(msgs, MODELS.ROUTER,   json, signal, { role: 'ROUTER', validateJson: json, maxTokens: json ? 512 : 1024, timeoutMs: 5_500 });
 export const reactModel    = (msgs, signal = null)              => callOllamaStream(msgs, MODELS.REACTIVE, null, signal, { role: 'REACTIVE' });
 export const complexModel  = (msgs, json = true, signal = null) => callOllama(msgs, MODELS.COMPLEX,  json, signal, { role: 'COMPLEX' });
 export const verifyModel   = (msgs, signal = null)              => callOllama(msgs, MODELS.VERIFY,   false, signal, { role: 'VERIFY' });
@@ -1044,12 +1155,188 @@ export async function callNvidiaStream(messages, nvidiaApiKey = null, preferredM
 }
 
 
+// ── Native Tool-Calling Step Executor (for AgentLoop) ───────────────────────
+const toolsUnsupportedModels = new Set();
+
+function parseFallbackJsonToolResponse(text = '') {
+    const obj = extractJson(text);
+    if (!obj || typeof obj !== 'object') return null;
+    const rawCalls = Array.isArray(obj.tool_calls) ? obj.tool_calls : [];
+    const toolCalls = rawCalls
+        .filter((c) => c && (c.name || c.tool))
+        .map((c, idx) => ({
+            id: c.id || `json_call_${idx + 1}`,
+            name: String(c.name || c.tool),
+            arguments: c.arguments || c.args || c.params || {},
+        }));
+    const finalAnswer = typeof obj.final_answer === 'string' && obj.final_answer.trim()
+        ? obj.final_answer.trim()
+        : (typeof obj.answer === 'string' && obj.answer.trim() ? obj.answer.trim() : '');
+    if (toolCalls.length === 0 && !finalAnswer) return null;
+    return {
+        content: finalAnswer,
+        toolCalls,
+        aborted: false,
+    };
+}
+
+function buildFallbackToolMessages(messages = [], toolCatalog = '') {
+    const serialized = messages.map((m) => {
+        if (m.role === 'tool') {
+            return { role: 'user', content: `[TOOL_RESULT name="${m.name || 'tool'}"]: ${m.content}` };
+        }
+        if (m.role === 'assistant' && Array.isArray(m.tool_calls)) {
+            return { role: 'assistant', content: JSON.stringify({ tool_calls: m.tool_calls.map((c) => ({ name: c.function?.name, arguments: c.function?.arguments })) }) };
+        }
+        return { role: m.role, content: m.content || '' };
+    });
+
+    const schemaNote = `\n\nJSON TOOL CALLING PROTOCOL (Output ONLY valid JSON, no markdown):\n`
+        + `To call tools: { "tool_calls": [{ "name": "<tool_name>", "arguments": { ... } }], "final_answer": null }\n`
+        + `When finished: { "tool_calls": [], "final_answer": "<your final answer>" }\n`
+        + (toolCatalog ? `\nTools:\n${toolCatalog}` : '');
+
+    if (serialized.length && serialized[0].role === 'system') {
+        serialized[0] = { role: 'system', content: serialized[0].content + schemaNote };
+    } else {
+        serialized.unshift({ role: 'system', content: schemaNote });
+    }
+    return serialized;
+}
+
+/**
+ * Calls the active cloud/local LLM with native OpenAI-style `tools`, automatically
+ * falling back to strict JSON tool-call parsing when a model rejects native `tools`.
+ */
+export async function callAgentStepWithTools(messages, tools = [], { signal = null, timeoutMs = 20_000, toolCatalog = '' } = {}) {
+    if (signal?.aborted) return { content: '', toolCalls: [], aborted: true };
+
+    const cloudCfg = getCloudProviderConfig();
+    const nvKey = cloudCfg.apiKey || getNvidiaApiKey();
+    const localOllamaList = await getLocalOllamaModels();
+    const localOllamaNames = localOllamaList.map((m) => m.name);
+
+    const candidates = buildFallbackCandidates({
+        model: MODELS.COMPLEX,
+        role: 'AGENT',
+        nvKey,
+        localOllamaNames,
+    });
+
+    for (let i = 0; i < candidates.length; i++) {
+        if (signal?.aborted) return { content: '', toolCalls: [], aborted: true };
+        const candidate = candidates[i];
+        const modelKey = `${candidate.provider}:${candidate.model}`;
+        const start = Date.now();
+
+        if (candidate.provider === 'nvidia' && nvKey && !toolsUnsupportedModels.has(modelKey)) {
+            const { controller, cleanup } = createLinkedAbortController(signal, timeoutMs);
+            try {
+                const endpoint = `${(cloudCfg.baseUrl || NVIDIA_BASE_URL).replace(/\/+$/, '')}/chat/completions`;
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        Authorization: `Bearer ${nvKey}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        model: candidate.model,
+                        messages,
+                        tools,
+                        tool_choice: 'auto',
+                        temperature: 0.1,
+                        max_tokens: 1500,
+                        stream: false,
+                    }),
+                    signal: controller.signal,
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    const msg = data.choices?.[0]?.message || {};
+                    const rawCalls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
+                    const toolCalls = rawCalls.map((tc, idx) => ({
+                        id: tc.id || `call_${idx + 1}`,
+                        name: tc.function?.name || '',
+                        arguments: tc.function?.arguments || '{}',
+                    })).filter((tc) => tc.name);
+
+                    const content = String(msg.content || '').trim();
+                    if (!content && toolCalls.length === 0) {
+                        modelScoreManager.recordFailure('nvidia', 'AGENT', candidate.model, 'Empty tool-loop response', {}, candidate.tierIndex ?? i);
+                        continue;
+                    }
+                    modelScoreManager.recordSuccess('nvidia', 'AGENT', candidate.model, Date.now() - start, candidate.tierIndex ?? i);
+                    return {
+                        content,
+                        toolCalls,
+                        aborted: false,
+                    };
+                }
+
+                const errText = await res.text().catch(() => '');
+                if (res.status === 400 && /tool|function|choice|unsupported/i.test(errText)) {
+                    toolsUnsupportedModels.add(modelKey);
+                } else {
+                    modelScoreManager.recordFailure('nvidia', 'AGENT', candidate.model, `HTTP ${res.status}: ${errText.slice(0, 120)}`, {}, candidate.tierIndex ?? i);
+                    continue;
+                }
+            } catch (err) {
+                if (signal?.aborted) return { content: '', toolCalls: [], aborted: true };
+                modelScoreManager.recordFailure('nvidia', 'AGENT', candidate.model, err.message, { networkDown: isNetworkFailure(err) }, candidate.tierIndex ?? i);
+                continue;
+            } finally {
+                cleanup();
+            }
+        }
+
+        // JSON-protocol fallback (for models rejecting native `tools`, or local Ollama fallback)
+        const fbMessages = buildFallbackToolMessages(messages, toolCatalog);
+        const fbRes = candidate.provider === 'nvidia' && nvKey
+            ? await invokeNvidiaOnce(fbMessages, nvKey, candidate.model, {
+                stream: false,
+                signal,
+                timeoutMs,
+                maxTokens: 1200,
+                role: 'AGENT',
+                jsonFormat: true,
+                baseUrl: cloudCfg.baseUrl,
+            })
+            : await invokeOllamaOnce(fbMessages, candidate.model, {
+                jsonFormat: true,
+                stream: false,
+                signal,
+                timeoutMs,
+            });
+
+        if (fbRes.aborted) return { content: '', toolCalls: [], aborted: true };
+        if (fbRes.text) {
+            const parsed = parseFallbackJsonToolResponse(fbRes.text);
+            if (parsed) {
+                modelScoreManager.recordSuccess(candidate.provider, 'AGENT', candidate.model, Date.now() - start, candidate.tierIndex ?? i);
+                return parsed;
+            }
+            modelScoreManager.recordFailure(candidate.provider, 'AGENT', candidate.model, 'Invalid tool-call JSON output', {}, candidate.tierIndex ?? i);
+        } else {
+            modelScoreManager.recordFailure(candidate.provider, 'AGENT', candidate.model, fbRes.error || 'Empty response', { networkDown: fbRes.networkDown }, candidate.tierIndex ?? i);
+        }
+    }
+
+    return null;
+}
+
 // ── Output Stage ────────────────────────────────────────────────────────────
 export class OutputLayer {
     get name() { return 'OutputLayer'; }
 
     async process(ctx) {
-        const output = ctx.finalOutput || (ctx.error ? `[Error]: ${ctx.error}` : 'Task completed.');
+        const rawOutput = ctx.finalOutput || (ctx.error ? `[Error]: ${ctx.error}` : 'Task completed.');
+        const { displayText, spokenText: taggedSpeech, followUp } = extractDirectives(rawOutput);
+        const output = displayText || rawOutput;
+        const spokenText = String(ctx.spokenText || taggedSpeech || '').trim();
+        ctx.finalOutput = output;
+        ctx.spokenText = spokenText;
+        ctx.followUp = ctx.followUp || followUp || null;
 
         Logger.nl();
         Logger.divider('─', 62);
@@ -1066,7 +1353,13 @@ export class OutputLayer {
         Logger.nl();
         Logger.divider('─', 62);
 
-        bus.emit(AGENT_EVENTS.OUTPUT_READY, { output });
+        bus.emit(AGENT_EVENTS.OUTPUT_READY, {
+            output,
+            spokenText,
+            followUp: ctx.followUp,
+            triggerId: ctx.triggerId || null,
+            autoChainDepth: Number(ctx.autoChainDepth || 0),
+        });
     }
 }
 
